@@ -1,0 +1,12 @@
+[
+  {"query": "この diff のコメントを整理して", "should_trigger": true},
+  {"query": "PR を出す前に、追加したコードの不要なコメントを消しておいて", "should_trigger": true},
+  {"query": "src/order.py のコメントが多すぎるので減らして", "should_trigger": true},
+  {"query": "このブランチで足したコメント、残す必要があるものだけにして", "should_trigger": true},
+  {"query": "「消さないこと」ってコメントがあるけど、本当に要るか見直して", "should_trigger": true},
+  {"query": "README を読みやすく書き直して", "should_trigger": false},
+  {"query": "この変更にバグが無いかレビューして", "should_trigger": false},
+  {"query": "PR #42 のレビューをして（同僚の PR）", "should_trigger": false},
+  {"query": "この関数に docstring を書いて", "should_trigger": false},
+  {"query": "自分の PR に付いたレビューコメントを仕分けて", "should_trigger": false}
+]

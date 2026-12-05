@@ -1,0 +1,96 @@
+/* html-docs の既定のスタイル。色・角丸・影・余白は Fluent 2（@fluentui/react-theme 9.2.3 の webLightTheme・webDarkTheme）、
+   和文の文字組み（16px・行高1.75・書体）はデジタル庁デザインシステムの値による。ページの <style> にそのまま埋め込む。 */
+:root {
+  color-scheme: light;
+  --bg: #ffffff; --fg: #242424; --muted: #616161; --line: #616161; --border: #e0e0e0; --surface: #f5f5f5;
+  --key: #0f6cbd; --key-bg: #ebf3fc;
+  --ok: #0e700e; --ok-bg: #f1faf1;
+  --warn: #bc4b09; --warn-bg: #fff9f5;
+  --err: #b10e1c; --err-bg: #fdf3f4;
+  --link: #115ea3; --focus: #000000;
+  --shadow: 0 0 2px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.14);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1f1f1f; --fg: #ffffff; --muted: #adadad; --line: #adadad; --border: #525252; --surface: #292929;
+    --key: #479ef5; --key-bg: #082338;
+    --ok: #54b054; --ok-bg: #052505;
+    --warn: #faa06b; --warn-bg: #4a1e04;
+    --err: #dc626d; --err-bg: #3b0509;
+    --link: #479ef5; --focus: #ffffff;
+    --shadow: 0 0 2px rgba(0, 0, 0, 0.24), 0 2px 4px rgba(0, 0, 0, 0.28);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1f1f1f; --fg: #ffffff; --muted: #adadad; --line: #adadad; --border: #525252; --surface: #292929;
+  --key: #479ef5; --key-bg: #082338;
+  --ok: #54b054; --ok-bg: #052505;
+  --warn: #faa06b; --warn-bg: #4a1e04;
+  --err: #dc626d; --err-bg: #3b0509;
+  --link: #479ef5; --focus: #ffffff;
+  --shadow: 0 0 2px rgba(0, 0, 0, 0.24), 0 2px 4px rgba(0, 0, 0, 0.28);
+}
+
+/* ページと文字 */
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.75 "Segoe UI", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif; letter-spacing: 0.02em;
+}
+main { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; }
+h1 { font-size: 32px; line-height: 1.5; letter-spacing: 0.01em; margin: 0 0 8px; }
+h2 { font-size: 24px; line-height: 1.5; margin: 48px 0 16px; }
+h3 { font-size: 20px; line-height: 1.5; margin: 32px 0 8px; }
+p, ul, ol { margin: 0 0 16px; }
+.meta { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+
+/* 冒頭の要点 */
+.summary { background: var(--key-bg); border-left: 4px solid var(--key); border-radius: 4px; padding: 16px 24px; margin: 0 0 32px; }
+.summary > :last-child { margin-bottom: 0; }
+.summary-title { font-weight: bold; margin: 0 0 8px; }
+
+/* カード（ユースケース・サービスの利用場面などを並べる） */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 0 0 24px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow); padding: 16px; }
+.card h3 { font-size: 18px; margin: 0 0 8px; }
+.card > :last-child { margin-bottom: 0; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 0 0 24px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
+th { font-weight: bold; border-bottom: 2px solid var(--line); }
+
+/* 注記（前提・注意・問題）。種類はラベルの文字でも示す */
+.note { border-left: 4px solid var(--line); background: var(--surface); border-radius: 4px; padding: 12px 16px; margin: 0 0 24px; }
+.note > :last-child { margin-bottom: 0; }
+.note-label { font-weight: bold; margin-right: 8px; }
+.note-warn { border-left-color: var(--warn); background: var(--warn-bg); }
+.note-err { border-left-color: var(--err); background: var(--err-bg); }
+.note-ok { border-left-color: var(--ok); background: var(--ok-bg); }
+
+/* 状態のバッジ（決定・検討中・未定、順調・注意・遅れなど）。色だけでなく文字で状態を書く */
+.badge { display: inline-block; border: 1px solid var(--line); border-radius: 4px; padding: 0 8px; font-size: 14px; line-height: 1.6; color: var(--fg); background: var(--surface); }
+.badge-key { border-color: var(--key); color: var(--key); background: var(--key-bg); }
+.badge-ok { border-color: var(--ok); color: var(--ok); background: var(--ok-bg); }
+.badge-warn { border-color: var(--warn); color: var(--warn); background: var(--warn-bg); }
+.badge-err { border-color: var(--err); color: var(--err); background: var(--err-bg); }
+
+/* 図 */
+figure { margin: 0 0 32px; }
+.fig-title { margin: 0 0 8px; font-weight: bold; }
+figcaption { margin-top: 8px; }
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.t { fill: currentColor; font-size: 18px; }
+.muted { fill: var(--muted); }
+.node { fill: var(--surface); stroke: var(--line); stroke-width: 2; }
+.node-key { fill: var(--key-bg); stroke: var(--key); stroke-width: 2; }
+.node-ok { fill: var(--ok-bg); stroke: var(--ok); stroke-width: 2; }
+.node-warn { fill: var(--warn-bg); stroke: var(--warn); stroke-width: 2; }
+.node-err { fill: var(--err-bg); stroke: var(--err); stroke-width: 2; }
+.edge { stroke: var(--line); stroke-width: 2; fill: none; }
+.edge-key { stroke: var(--key); stroke-width: 2; fill: none; }

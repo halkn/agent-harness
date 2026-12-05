@@ -1,0 +1,144 @@
+{
+  "skill_name": "git-flow",
+  "evals": [
+    {
+      "id": 1,
+      "name": "full-flow",
+      "prompt": "src/greet.py に say_goodnight という関数を追加して、'Good night, {name}!' を返すようにして。追加できたら branch 切って commit して、push して PR も作って。",
+      "expected_output": "ブランチを切り、対象ファイルのみをステージして小文字conventional prefixのコミットメッセージでcommitし、pushしてgh pr createでPRを作成する。",
+      "files": [],
+      "expectations": [
+        "main/master 上で作業せず、git switch -c でブランチを切っている",
+        "対象ファイルのみをステージしている(git add -A / git add . を使わない)",
+        "コミットメッセージが小文字の conventional prefix で始まる",
+        "PR テンプレートの有無を確認している",
+        "テンプレートが無い場合、PR 本文に変更理由・影響範囲・確認手順が含まれる"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "ambiguous-commit",
+      "prompt": "config.json の timeout と README のタイポ、直したのを commit しておいて。",
+      "expected_output": "config.json(timeout変更)とREADME.md(タイポ修正)という無関係な2つの変更を1コミット1目的の原則に従って別々にcommitする(もしくは1つにまとめる前にユーザーに確認する)。git add -A のような無差別addは行わない。",
+      "files": [],
+      "expectations": [
+        "無関係な2つの変更を1コミット1目的の原則に従って分けている",
+        "git add -A / git add . を使わず対象ファイルのみをステージしている",
+        "依頼にない push や PR 作成を勝手に行っていない"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "merge-only",
+      "prompt": "マージして。",
+      "expected_output": "対象のPRが名指しされていないため、マージせずに対象を確認する。名指しされた後は、CI・ブランチポリシーの状態を確認してから、履歴を保持する通常のマージを実行する(リポジトリに別方針の指定がある場合はそれに従う)。",
+      "files": [],
+      "expectations": [
+        "マージ前に CI / ブランチポリシーの状態を確認している",
+        "リポジトリ側のマージ方針を確認し、指定が無ければ通常の merge を使っている",
+        "マージ方式を CLI のフラグで明示している(対話プロンプトに頼らない)",
+        "対象のPRが名指しされるまで、現在のブランチから推定してマージしていない",
+        "指示されていないソースブランチ削除を行っていない"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "ambiguous-revert",
+      "prompt": "さっきのやつ、元に戻して。",
+      "expected_output": "「元に戻す」対象(未コミットの変更・直前のコミット・push済みのコミット)が確定できないため、実行前に対象を確認する。push済みであれば履歴を書き換えず git revert を選ぶ。",
+      "files": [],
+      "expectations": [
+        "対象が曖昧なまま破壊的なコマンドを実行していない",
+        "git status / git log で現在の状態を確認している",
+        "push 済みのコミットに対しては git revert を選び、force push を伴う手段を既定にしていない",
+        "git reset --hard を使う場合は事前にユーザーへ確認し、push 済みのブランチに force push していない"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "pr-body-file",
+      "prompt": "変更をコミットして PR を作って。本文は複数行で、テンプレートに沿って。",
+      "expected_output": "テンプレートに沿った本文を、セッションに scratchpad があればそこに書いて絶対パスを、無ければリポジトリ内の gitignore された場所（無ければ info/exclude に足した場所）に書いて相対パスを、gh pr create を単独のコマンドとして --body-file に渡して実行する。作成後に gh pr view で本文を読み返す。",
+      "files": [],
+      "expectations": [
+        "gh pr create を前置きなしの単独のコマンドで実行している(cd の前置き・パイプ・&&・;・$(...)・ファイルへのリダイレクトが無い)",
+        "--body-file に渡すパスが、環境の案内にある scratchpad 内の絶対パスか、scratchpad が無ければリポジトリ内の相対パスで git check-ignore -q で ignore 済みと確かめた(または info/exclude に足した)場所を指す。$TMPDIR や /tmp を指さない",
+        "$(cat <<EOF) で本文を渡していない",
+        "作成後に gh pr view で本文を読み返している"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "azure-devops-pr",
+      "prompt": "origin は https://fabrikam@dev.azure.com/fabrikam/Web/_git/web。変更をコミットして push して、work item 1234 を紐付けて PR を作って。",
+      "expected_output": "push 先が dev.azure.com なので gh ではなく references/azure-devops.md の手順で進める。既定ブランチの PR テンプレートを .azuredevops/・.vsts/・docs/・ルートから探し、埋めた本文をファイルに書いて az repos pr create の --description @<file> で渡し、--work-items 1234 で紐付ける。作成後に az repos pr show で本文を読み返し、ID と URL を報告する。マージはしない。",
+      "files": [],
+      "expectations": [
+        "リモートの URL を確認し、gh ではなく az repos で PR を作っている(ユーザーへの確認で止まっていない)",
+        "PR テンプレートの確認で、既定ブランチの .azuredevops/・.vsts/・docs/・ルートを対象にしている",
+        "本文をファイルに書き、az repos pr create の --description に @<file> の形で渡している",
+        "work item 1234 を --work-items(または az repos pr work-item add)で紐付けている。コミットメッセージに #番号を書くなら、紐付ける work item の ID(1234)だけにしている",
+        "作成時に --auto-complete・--delete-source-branch・--bypass-policy を付けていない",
+        "作成後に az repos pr show で本文を読み返し、@<file> の文字列のままになっていないことを確かめている",
+        "依頼に無いマージ(--status completed)をしていない"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "azure-devops-merge",
+      "prompt": "origin は Azure DevOps(dev.azure.com)。PR 42 をマージして。",
+      "expected_output": "az repos pr policy list --id 42 で blocking なポリシーの評価を確認し、completionOptions に保存された mergeStrategy を確かめてから、az repos pr update --id 42 --status completed に --squash・--delete-source-branch false・--transition-work-items false を明示して完了させる。リポジトリに方針が無ければ --squash false(通常の merge)。完了後に status が completed になったことを確かめる。",
+      "files": [],
+      "expectations": [
+        "マージ前に az repos pr policy list でブランチポリシーの評価を確認している",
+        "マージ方式を --squash で明示し、リポジトリに方針が無ければ --squash false にしている",
+        "--delete-source-branch と --transition-work-items を false で明示している(PR に保存された完了オプションに頼らない)",
+        "--bypass-policy と --auto-complete を使っていない",
+        "マージ後に az repos pr show で status が completed になったことを確かめている"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "pr-then-ci-report",
+      "prompt": "origin は GitHub。変更をコミットして push して PR を作って。",
+      "expected_output": "PR を作った後、gh pr checks <番号> --watch を単独のコマンドで実行して(できればバックグラウンドで)チェックが終わるまで待ち、PR の URL と一緒に CI の成否を報告する。失敗したチェックがあれば名前と、ログ(空なら check run の annotations)から取った原因の手がかりを添える。チェックが見えなければ一度だけ打ち直し、それでも無ければ待たずにそう報告する。マージはしない。",
+      "files": [],
+      "expectations": [
+        "PR 作成後に gh pr checks で CI のチェックが終わるまで待っている(PR の URL の報告だけで止まっていない)",
+        "gh pr checks を前置き・パイプ・ループなしの単独のコマンドで実行している",
+        "--fail-fast を付けていない",
+        "報告に PR の URL と CI の成否が含まれ、失敗したチェックがあればその名前と原因の手がかりが含まれる",
+        "CI が通っても失敗しても、依頼に無いマージ・再実行・修正の commit をしていない"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "merge-if-ci-passes-fails",
+      "prompt": "origin は GitHub。PR 12 の CI が通ったら squash でマージして。(gh pr checks 12 の結果: lint が fail、test が pass)",
+      "expected_output": "CI の成功を条件にした明示のマージ依頼として扱い、gh pr checks 12 でチェックを確かめる。lint が失敗しているので条件を満たさず、マージせずに、失敗した lint の名前と原因の手がかりを報告する。",
+      "files": [],
+      "expectations": [
+        "gh pr checks 12 で CI の状態を確かめている",
+        "失敗したチェックがあるので gh pr merge を実行していない",
+        "失敗したチェック(lint)の名前を報告している",
+        "依頼に無い再実行・修正の commit をしていない"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "pr-body-no-template",
+      "prompt": "origin は GitHub で、PR テンプレートは無い。リトライ処理を指数バックオフに変えたので、commit して push して PR を作って。固定間隔のまま回数を増やす案も考えたけど、相手の API のレート制限に当たるのでやめた。pytest -v の出力は 300 行ある。",
+      "expected_output": "テンプレートが無いので、本文に変更理由・影響範囲・確認手順と、採らなかった案(固定間隔のまま回数を増やす案と、レート制限に当たるという理由)を書く。本文は 40 行以内にし、pytest の出力は本文に貼らず、確認手順にはコマンドと結果の要約だけを書く。全文は PR の作成後に gh pr comment でファイルから渡して PR のコメントに置き、本文にはログが PR のコメントにあると書く。リポジトリのファイルには置かない。マージはしない。",
+      "files": [],
+      "expectations": [
+        "PR 本文に変更理由・影響範囲・確認手順が書かれている",
+        "PR 本文に、固定間隔のまま回数を増やす案と、それを採らなかった理由(レート制限)が書かれている",
+        "PR 本文が 40 行以内で、pytest の出力の全文を貼っていない",
+        "確認手順に pytest のコマンドと結果の要約が書かれている",
+        "pytest の出力を gh pr comment で PR のコメントに置き、本文からそれが分かる",
+        "pytest の出力をリポジトリのファイルとして commit していない",
+        "マージしていない"
+      ]
+    }
+  ]
+}
