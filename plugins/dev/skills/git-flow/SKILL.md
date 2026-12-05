@@ -10,11 +10,9 @@ description: ブランチ作成から commit・push・PR 作成・マージま�
 
 この skill は Git 操作の**手順**を扱う。ホスティング先は GitHub（`gh`）と Azure DevOps（`az repos`）を扱う。ホストごとの手順は `references/github.md` と `references/azure-devops.md` にあり、どちらを使うかは「リモートの確認」で決める。
 
-次のガードレールは手順の前提であり、skill の発火に関係なく常時適用される。ユーザーのグローバル設定（`~/.claude/CLAUDE.md` など）に同種の規定があれば、そちらが正。食い違ったらグローバル側に従う。
+push してよいブランチ、push 済みの履歴の書き換え、merge と main/master を変える操作の可否は、dev plugin の規範（SessionStart で渡される「作業の規範」の Git の節）に従い、ここでは繰り返さない。規範とこの skill が食い違ったら規範が正。次のガードレールは、この手順に固有の前提である。
 
 - コミット・push・PR 作成は、作業前に作成したブランチ上で行う
-- push は自分の作業ブランチ（セッション開始時のブランチ、または自分が作成したブランチ）のみ。main/master へ直接 push しない
-- push 済みのブランチは履歴を書き換えない（`--amend`・`reset`・force push をしない）。直すときは commit を積む
 - 破壊的操作（`git reset --hard`、強制切替、ブランチ削除など）は事前に確認する
 - 1 リポジトリに複数の worktree があり得る。他の worktree の作業を壊さないよう、`git worktree remove` / `git worktree prune` / worktree が使用中のブランチの削除は事前に確認する
 - ユーザーの未コミット変更を戻さない
