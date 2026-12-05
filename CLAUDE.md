@@ -33,6 +33,7 @@ plugin 名 `dev`・`comms` とマーケットプレイス名 `halkn` は、利�
 claude plugin eval plugins/dev --scaffold --allow-tools Write Edit "Bash(python3 *)"
 ```
 
+- 手元の端末で回す。run ごとに起動する子の claude が認証済みである必要があり、クラウドセッションの中では回らない。`Bash` を許すので sandbox も要り、Linux・WSL では bubblewrap と socat を入れておく
 - 規範を消す基準は実行の前に決めておく。Δ が 0 以下なら削除の候補、1/3 未満なら実行回数を 5 にして判定し直す
 - grader は Δ を薄めないように選ぶ。両方の arm で通る grader（ファイルができたことなど）は入れない
 - `llm` grader で採点するケースは判定がぶれるので、結論は保留扱いにする
