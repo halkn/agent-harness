@@ -15,14 +15,13 @@ plugin 名 `dev`・`comms` とマーケットプレイス名 `halkn` は、利�
 
 ## plugin の作り方の基準
 
-- plugin は `plugins/<name>/.claude-plugin/plugin.json` を持たず、マーケットプレイスのエントリを `strict: false` にする。plugin.json を置くと、`version` が無いことが `claude plugin validate --strict` の警告になる。`version` を書くと、版を上げるまで利用者に commit が届かない
-- コンポーネントは既定の置き場所（`skills/`・`hooks/hooks.json`・`evals/`）に置き、エントリで指定しない
+- plugin は `plugins/<name>/.claude-plugin/plugin.json` も `version` も持たず、マーケットプレイスのエントリを `strict: false` にする。コンポーネントは既定の置き場所（`skills/`・`hooks/hooks.json`・`evals/`）に置き、エントリで指定しない。理由は `scripts/check-plugins.py` の冒頭にある
 - 外部の資料を参考にした skill は、その著作権表示を skill の中（`references/LICENSE-*` か `LICENSES/`）に置く
 
 ## 規範（`plugins/dev/rules.md`）
 
 - 「個人の好み」と「チームにも通じる規範」の 2 つの節に分ける。チーム向けの plugin に移すときは、後者のうち eval を通ったものだけを選ぶ
-- SessionStart hook の出力の上限（10,000 字）を超えると、先頭の 2,000 字の preview に置き換わる。上限は `check-plugins.py` が見る
+- SessionStart hook の出力の上限に収める。上限は `check-plugins.py` が見る
 - 秘密情報と個人を特定できる情報（メールアドレスなど）を書かない。このリポジトリは公開している
 - ローカルの端末に限る規範（sandbox・hook・dotfiles のツールの前提）は、ここでなく dotfiles の CLAUDE.md に置く。クラウドセッションにも届くため
 
