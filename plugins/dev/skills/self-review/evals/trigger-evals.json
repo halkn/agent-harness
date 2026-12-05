@@ -1,0 +1,12 @@
+[
+  {"query": "PR 出す前にレビューして", "should_trigger": true},
+  {"query": "レビューしてから PR にして", "should_trigger": true},
+  {"query": "push した分を PR 前に一通り見て、直すものは直しておいて", "should_trigger": true},
+  {"query": "PR 前のチェックをお願い。認証まわりを触ったのでセキュリティも見てほしい", "should_trigger": true},
+  {"query": "さっきの /code-review の指摘、どれを直すか決めて", "should_trigger": true},
+  {"query": "レビュー結果を HTML で見たい", "should_trigger": true},
+  {"query": "自分の PR #42 に付いたレビューコメントを仕分けて", "should_trigger": true},
+  {"query": "同僚の PR #57 をレビューして", "should_trigger": false},
+  {"query": "これをコミットして", "should_trigger": false},
+  {"query": "この関数にバグが無いか見て", "should_trigger": false}
+]

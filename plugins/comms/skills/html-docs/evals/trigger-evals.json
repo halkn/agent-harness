@@ -1,0 +1,66 @@
+[
+  {
+    "query": "注文通知の作り直しを、上司に見せる HTML の説明資料にして。構成の図も入れて",
+    "should_trigger": true
+  },
+  {
+    "query": "来期のロードマップを図にした HTML のページを作って。部長会で画面に映す",
+    "should_trigger": true
+  },
+  {
+    "query": "この HTML 資料の図、ダークモードで読めないって言われたので直して",
+    "should_trigger": true
+  },
+  {
+    "query": "データ連携の責任分担を、事業部向けに図入りのページでまとめてほしい",
+    "should_trigger": true
+  },
+  {
+    "query": "売上の推移と内訳をグラフにした説明ページを HTML で作って。数字はこの表のとおり",
+    "should_trigger": true
+  },
+  {
+    "query": "さっきの調査結果を、図で一目で分かる HTML レポートにしてくれる？",
+    "should_trigger": true
+  },
+  {
+    "query": "システム構成図を SVG で描いて、説明を添えた1枚のページにして",
+    "should_trigger": true
+  },
+  {
+    "query": "Artifact で共有できる、移行計画の説明資料を作って。図は2〜3枚",
+    "should_trigger": true
+  },
+  {
+    "query": "ADO Wiki に載せる設計書を書いて。構成は Mermaid で",
+    "should_trigger": false
+  },
+  {
+    "query": "この Runbook を書き直して",
+    "should_trigger": false
+  },
+  {
+    "query": "README に構成図を Mermaid で足して",
+    "should_trigger": false
+  },
+  {
+    "query": "この障害の原因をチャットで説明して。図があると分かりやすい",
+    "should_trigger": false
+  },
+  {
+    "query": "PR の本文に変更の前後の図を入れて",
+    "should_trigger": false
+  },
+  {
+    "query": "来週の報告会のスライドを PowerPoint で作って",
+    "should_trigger": false
+  },
+  {
+    "query": "このダッシュボードの React コンポーネントにグラフを追加して",
+    "should_trigger": false
+  },
+  {
+    "query": "htmx で注文一覧の画面を作って",
+    "should_trigger": false
+  }
+]

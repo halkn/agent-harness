@@ -1,0 +1,34 @@
+{
+  "name": "halkn",
+  "description": "Claude Code 用の個人のハーネス。開発の規範と skill（dev）と、人に伝える資料の skill（comms）",
+  "owner": {
+    "name": "halkn",
+    "url": "https://github.com/halkn"
+  },
+  "plugins": [
+    {
+      "name": "dev",
+      "source": "./plugins/dev",
+      "strict": false,
+      "description": "開発の規範を SessionStart hook で渡し、Git・レビュー・引き継ぎ・文書の skill を入れる",
+      "author": {
+        "name": "halkn"
+      },
+      "homepage": "https://github.com/halkn/agent-harness",
+      "repository": "https://github.com/halkn/agent-harness",
+      "license": "MIT"
+    },
+    {
+      "name": "comms",
+      "source": "./plugins/comms",
+      "strict": false,
+      "description": "勉強会の資料・報告・説明など、人に伝える資料を作る skill",
+      "author": {
+        "name": "halkn"
+      },
+      "homepage": "https://github.com/halkn/agent-harness",
+      "repository": "https://github.com/halkn/agent-harness",
+      "license": "MIT"
+    }
+  ]
+}

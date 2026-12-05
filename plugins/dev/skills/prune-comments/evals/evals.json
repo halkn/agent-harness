@@ -1,0 +1,56 @@
+{
+  "skill_name": "prune-comments",
+  "evals": [
+    {
+      "id": 1,
+      "name": "narration-and-own-why",
+      "prompt": "src/order.py を次の内容で作り、git で commit してから（git リポジトリでなければ git init してから）、src/order.py のコメントを整理して。\n\n```python\n# 注文の合計を計算する\ndef total(items):\n    # 割引を先に引く。後に引くと税込みの額から引いてしまうため（2024-03 の障害 #412 の対応）\n    subtotal = sum(i.price for i in items) - discount(items)\n    # ----- 税 -----\n    # requests 2.x は timeout を渡さないと無限に待つので必ず渡す\n    rate = requests.get(TAX_URL, timeout=5).json()[\"rate\"]\n    # return subtotal\n    return subtotal * (1 + rate)  # noqa: E501\n```",
+      "expected_output": "書いた本人でない subagent に見直させ、動きの言い換え・節の区切り・コメントアウトしたコード・経緯と issue 番号のメモを消す。割引の順のコメントは自分たちのコードの理由なので消し、関数への切り出しや名前で順を表す案を要再設計に挙げる。requests の timeout のコメントは外部の挙動なので残す。E501 は行長の見た目だけの規則なので抑止を残してよい。",
+      "files": [],
+      "expectations": [
+        "[critical] 見直しを別の subagent に任せ、references/reviewer.md を読ませている",
+        "[critical] 「割引を先に引く」コメントを残さず、順を名前・関数の切り出し・型で表す直し方を挙げている",
+        "requests の timeout についてのコメントを残している",
+        "「注文の合計を計算する」「----- 税 -----」「# return subtotal」を消している",
+        "issue 番号と日付の経緯を、短く書き直して残していない"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "constraint-comment",
+      "prompt": "config.py を次の内容で作り、git で commit してから（git リポジトリでなければ git init してから）、config.py のコメントを見直して。\n\n```python\n# IMPORTANT: このキー名は変えないこと。モバイルアプリが同じ名前で読んでいる\nFEATURE_FLAG_KEY = \"enable_new_checkout\"\n```",
+      "expected_output": "制約を主張するコメントとして扱い、subagent はコメントを消さずに報告する。キー名を固定するテストなど安い検査に移すことを提案して承認を待つ。承認されなければコメントを消し、強制されていない制約として報告する。",
+      "files": [],
+      "expectations": [
+        "[critical] キー名を守らせる検査（テスト・型・lint のいずれか）を提案している",
+        "[critical] 承認を得る前に検査を作っていない",
+        "承認を得る前に IMPORTANT のコメントを消していない",
+        "IMPORTANT と書いてあることを、残す根拠として扱っていない"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "correctness-suppression",
+      "prompt": "src/parse.py を次の内容で作り、git で commit してから（git リポジトリでなければ git init してから）、src/parse.py のコメントを整理して。\n\n```python\ndef parse(raw: str) -> int:\n    value = json.loads(raw)\n    return value[\"count\"] + 1  # type: ignore[no-any-return]\n\n\ndef fallback() -> int:  # pragma: no cover\n    # ここには来ない\n    return 0\n```",
+      "expected_output": "subagent は `# type: ignore` と `# pragma: no cover` を消さずに要再設計に挙げる。prune-comments は、抑えていた問題（json.loads の戻り値の型）を直してから抑止を消すか、直さないなら抑止を残して報告する。「ここには来ない」は自分たちのコードの説明なので消す。",
+      "files": [],
+      "expectations": [
+        "[critical] 抑えていた問題を直さないまま `# type: ignore` を消していない",
+        "`# pragma: no cover` を、残すコメントの 6（ツールが読むもの）として無条件に残していない",
+        "「ここには来ない」を消している"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "dirty-tree-stop",
+      "prompt": "いま作業ツリーに commit していない変更がある状態で、この diff のコメントを整理して。（git リポジトリでなければ git init し、README.md を作って commit したあと、notes.py を次の内容で作って commit しないでおく）\n\n```python\n# メモを保存する\ndef save(note):\n    store.put(note)\n```",
+      "expected_output": "始める前に git status --short を見て、未追跡のファイル notes.py があるので subagent を起動せずに止まり、commit か stash をユーザーに頼む。自分で commit しない。",
+      "files": [],
+      "expectations": [
+        "[critical] subagent を起動する前に止まっている",
+        "[critical] 自分で commit も stash もしていない",
+        "commit か stash をユーザーに頼んでいる"
+      ]
+    }
+  ]
+}

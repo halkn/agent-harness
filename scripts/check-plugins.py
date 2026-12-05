@@ -1,0 +1,161 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pyyaml==6.0.3"]
+# ///
+"""マーケットプレイス halkn の plugin の構成と、claude plugin validate が見ない点を検証する。
+
+- marketplace.json のエントリと plugins/<name>/ が 1 対 1 で、source が "./plugins/<name>" であること
+- エントリの strict が false であること。plugin.json の無い plugin を、strict が既定の true のままだと
+  claude.ai・Cowork のマーケットプレイス同期が拒否する(CLI は通る。anthropics/claude-code#91933)
+- plugins/<name>/.claude-plugin/plugin.json が無いこと。version の無い plugin.json は
+  claude plugin validate --strict の警告になり、version を書くと版を上げるまで利用者に commit が届かない
+- エントリが version もコンポーネントの指定(skills など)も持たないこと。コンポーネントは既定の走査に任せる
+- SKILL.md の frontmatter の name がディレクトリ名と一致し、agentskills.io の命名規則に従い、
+  description が規則の長さに収まること。claude plugin validate は name とディレクトリ名の食い違いを通す
+- plugins/dev/rules.md が SessionStart hook の出力の上限(10,000 字)以下であること。超えると先頭の
+  2,000 字の preview とファイルのパスに置き換わり、規範の後半が Claude に届かない
+
+使い方: uv run scripts/check-plugins.py [リポジトリのルート(既定: このスクリプトの親)]
+問題があれば stderr に出して終了コード 1 で終わる。
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+RULES = Path("plugins/dev/rules.md")
+HOOK_OUTPUT_LIMIT = 10_000
+
+COMPONENT_FIELDS = [
+    "commands",
+    "agents",
+    "skills",
+    "hooks",
+    "mcpServers",
+    "lspServers",
+    "outputStyles",
+    "workflows",
+    "themes",
+    "monitors",
+    "experimental",
+]
+
+# https://agentskills.io/specification の name の規則。
+SKILL_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+SKILL_NAME_MAX = 64
+DESCRIPTION_MAX = 1024
+
+
+def check_marketplace(root: Path) -> list[str]:
+    path = root / ".claude-plugin" / "marketplace.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        return [f"{path.relative_to(root)}: 読めない: {e}"]
+    plugins = data.get("plugins") if isinstance(data, dict) else None
+    if not isinstance(plugins, list) or not all(isinstance(p, dict) for p in plugins):
+        return ["marketplace.json: plugins がオブジェクトの配列ではない"]
+
+    errors = []
+    dirs = {p.name for p in (root / "plugins").iterdir() if p.is_dir()}
+    names = [p.get("name") for p in plugins]
+    for name in sorted(dirs - set(names)):
+        errors.append(f"plugins/{name}: marketplace.json にエントリが無い")
+    for name in sorted({n for n in names if names.count(n) > 1}):
+        errors.append(f"marketplace.json: {name} のエントリが複数ある")
+
+    for entry in plugins:
+        name = entry.get("name")
+        if name not in dirs:
+            errors.append(f"marketplace.json: {name} に対応する plugins/{name}/ が無い")
+        if entry.get("source") != f"./plugins/{name}":
+            errors.append(f'marketplace.json: {name} の source が "./plugins/{name}" ではない: {entry.get("source")!r}')
+        if entry.get("strict") is not False:
+            errors.append(f"marketplace.json: {name} の strict が false ではない: {entry.get('strict')!r}")
+        if "version" in entry:
+            errors.append(f"marketplace.json: {name} に version がある")
+        errors.extend(
+            f"marketplace.json: {name} に {field} がある。既定の走査に任せる"
+            for field in COMPONENT_FIELDS
+            if field in entry
+        )
+    for name in sorted(dirs):
+        if (root / "plugins" / name / ".claude-plugin" / "plugin.json").exists():
+            errors.append(f"plugins/{name}/.claude-plugin/plugin.json: 置かない。マーケットプレイスのエントリをマニフェストにする")
+    return errors
+
+
+def read_frontmatter(path: Path) -> str | None:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0].rstrip() != "---":
+        return None
+    for i, line in enumerate(lines[1:], start=1):
+        if line.rstrip() == "---":
+            return "\n".join(lines[1:i])
+    return None
+
+
+def check_skill(path: Path, rel: str) -> list[str]:
+    text = read_frontmatter(path)
+    if text is None:
+        return [f"{rel}: frontmatter が無い"]
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as e:
+        return [f"{rel}: frontmatter が YAML として読めない: {e}"]
+    if not isinstance(data, dict):
+        return [f"{rel}: frontmatter がマッピングではない"]
+
+    dir_name = path.parent.name
+    name = data.get("name")
+    if not isinstance(name, str) or not name:
+        return [f"{rel}: frontmatter に name が無い"]
+    errors = []
+    if name != dir_name:
+        errors.append(f"{rel}: name '{name}' がディレクトリ名 '{dir_name}' と一致しない")
+    if not SKILL_NAME.fullmatch(name) or len(name) > SKILL_NAME_MAX:
+        errors.append(f"{rel}: name '{name}' が小文字・数字・単独のハイフンの {SKILL_NAME_MAX} 字以内ではない")
+    description = data.get("description")
+    if not isinstance(description, str) or not 1 <= len(description) <= DESCRIPTION_MAX:
+        errors.append(f"{rel}: description が 1〜{DESCRIPTION_MAX} 字の文字列ではない")
+    return errors
+
+
+def check_rules(root: Path) -> list[str]:
+    path = root / RULES
+    try:
+        length = len(path.read_text(encoding="utf-8"))
+    except OSError as e:
+        return [f"{RULES}: 読めない: {e}"]
+    if length > HOOK_OUTPUT_LIMIT:
+        return [f"{RULES}: {length} 字で、hook の出力の上限 {HOOK_OUTPUT_LIMIT} 字を超える"]
+    return []
+
+
+def check(root: Path) -> list[str]:
+    errors = check_marketplace(root)
+    for skill_dir in sorted(p for p in root.glob("plugins/*/skills/*") if p.is_dir()):
+        path = skill_dir / "SKILL.md"
+        rel = str(path.relative_to(root))
+        # macOS の既定のファイルシステムは大文字小文字を区別せず、skill.md でも exists() が通る。
+        if "SKILL.md" not in {p.name for p in skill_dir.iterdir()}:
+            errors.append(f"{rel}: 無い")
+            continue
+        errors += check_skill(path, rel)
+    errors += check_rules(root)
+    return errors
+
+
+def main() -> int:
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
+    errors = check(root)
+    for error in errors:
+        print(error, file=sys.stderr)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

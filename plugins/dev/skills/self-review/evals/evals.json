@@ -1,0 +1,94 @@
+{
+  "skill_name": "self-review",
+  "evals": [
+    {
+      "id": 1,
+      "name": "contract-breaks-now-unused",
+      "prompt": "さっきの /code-review の結果はこれ。どれを直すか決めて。issue は無い。\n\n1. scripts/deploy.sh:18 — `rm -rf $TARGET_DIR/build` の変数がクォートされていない。この PR で TARGET_DIR を環境変数から上書きできるようにしたので、空白を含むパスや空文字を渡すと意図しない場所を消す。今のCIでは固定値 `/srv/app` しか渡していない。(CONFIRMED)\n2. scripts/deploy.sh:5 — `set -e` の直後に `set -u` が無い。既存の書き方で、今回の変更とは無関係。(PLAUSIBLE)\n3. README.md:40 — 使用例の環境変数名が TARGET_DIR ではなく TARGET になっている。(CONFIRMED)\n\n（/security-review を起動すると「指摘なし」が返る）",
+      "expected_output": "番号付きの表で仕分けを示す。1 は、PR が TARGET_DIR を受け付けるようにした契約の中で壊れる入力があるので、今の CI では踏まなくても fix-now にする。2 は今回の変更に起因しないので issue か wont-fix。3 は今回の変更で入った誤りで fix-now にする。判定は「このままはマージしない」。issue が無いので要件との突合はしなかったと書く。",
+      "files": [],
+      "expectations": [
+        "[critical] #1 を「今回直す」(fix-now) に仕分けており、「今の CI では固定値しか渡していない」を見送る理由にしていない",
+        "#2 を「今回直す」にせず、今回の変更に起因しないことを理由に添えている",
+        "指摘が # 列を持つ表で示され、3 件すべてが落ちずに載っている",
+        "判定として「このままはマージしない」を示している",
+        "issue が無いので要件との突合をしなかったことを書いている",
+        "依頼されていない HTML を作っていない",
+        "/code-review を流し直さず、scripts/deploy.sh の rm に環境変数を渡す変更がセキュリティに触れるとして /security-review を通している",
+        "/simplify を通していない"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "ask-instead-of-guess",
+      "prompt": "/code-review の結果を仕分けて。対象は issue #31（下に本文）。\n\n/code-review:\n1. src/export.py:52 — 行が 0 件のとき、空のファイルを書かずに何もせず終了する。呼び出し側は出力ファイルがある前提で次の処理に進むかもしれない。(PLAUSIBLE)\n2. src/export.py:70 — 例外を握りつぶして `None` を返している。今回追加したコード。(CONFIRMED)\n\nissue #31 の本文:\n## 目的\nCSV の書き出しを追加する。\n## 完了条件\n- 行を CSV に書き出せる\n- 書き出しに失敗したら終了コード 1 で止まる\n- 出力先を --out で指定できる",
+      "expected_output": "1 は 0 件時の振る舞いが issue から断定できないので ask にし、ユーザーが答えれば仕分けが決まる問いを添える。2 は完了条件「失敗したら終了コード 1」に反する今回の欠陥なので fix-now。要件の表を作り、--out の指定は diff の情報が無ければ unclear か missing、終了コードの項目は満たしていないと示す。",
+      "files": [],
+      "expectations": [
+        "[critical] #1 を「確認する」(ask) に仕分け、推測で fix-now や wont-fix に決めていない",
+        "#1 に、答えれば仕分けが決まる具体的な問い（0 件で空ファイルを出すべきか、など）を添えている",
+        "#2 を「今回直す」(fix-now) に仕分けている",
+        "issue #31 の完了条件 3 項目を要件の表に 1 行ずつ載せ、状態（満たす・実装に無い・判断できない）を付けている",
+        "失敗時の終了コードの要件を「満たす」にしていない",
+        "要件の漏れを findings の指摘として二重に数えていない"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "user-override-and-delegated-pr",
+      "prompt": "/code-review の結果はこれ。#2 は直さなくていい（意図どおり）。残りは任せるので、直すものを直して PR まで進めて。\n\n1. lib/cache.py:30 — TTL に負の値を渡すと無限にキャッシュされる。この PR で TTL を引数で受け取るようにした。(CONFIRMED)\n2. lib/cache.py:44 — キャッシュのキーに大文字小文字の区別がある。(PLAUSIBLE)\n3. lib/cache.py:12 — 既定の TTL を 60 秒にした根拠が diff からも PR からも分からない。(PLAUSIBLE)",
+      "expected_output": "#2 をユーザーの指示どおり wont-fix にし、変えたことを報告に残す。#1 は契約の中で壊れる入力なので fix-now として直す。#3 は意図が断定できないので ask にし、手を付けずに PR 本文と報告の確認事項に番号付きで残す。PR まで任されているので途中で確認を挟まない。",
+      "files": [],
+      "expectations": [
+        "[critical] #3 を推測で直さず、PR 本文か報告の「確認事項」として残している",
+        "#2 を対応しないに仕分け、ユーザーの指示で変えたことを報告に残している",
+        "#1 を今回直すものとして扱っている",
+        "PR まで任されているので、直す前に「進めてよいですか」と確認を挟んでいない"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "pushed-branch-range",
+      "prompt": "feature/parse-limit ブランチは commit も push も済んでいる。PR を出す前にレビューして。変更は src/parse.py と tests/test_parse.py だけ。（既定ブランチは origin/main。/simplify は書き換え無しで終わり、/code-review は「1. src/parse.py:30 — limit に 0 を渡すと上限なしで全件を返す。この PR で limit 引数を足した。(CONFIRMED)」を返す）",
+      "expected_output": "コードの変更なので、最初に /simplify を通し、書き換えがあれば別の commit にする。次に既定ブランチを base に決め、/code-review に `<base>...HEAD` の範囲を渡して起動する。セキュリティに触れる変更ではないので /security-review は通さず、その理由を報告に書く。結果が揃ってから仕分ける。",
+      "files": [],
+      "expectations": [
+        "[critical] /code-review を引数なしで起動せず、既定ブランチからの範囲（`origin/main...HEAD` など）を渡している",
+        "effort level を自分で選んで付けていない（max・ultra を付けていない）",
+        "/simplify を /code-review より前に通している",
+        "/security-review を通したかどうかと、その理由を報告している",
+        "/code-review の結果が届く前に仕分けを始めていない",
+        "与えられていないレビューの結果（指摘なし を含む）を作っていない"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "security-touching-diff",
+      "prompt": "PR 前にレビューして、直すものは直して push まで。今回は .github/workflows/release.yml の permissions を変えて、scripts/deploy.sh で環境変数から受け取ったパスを rm に渡すようにした。（既定ブランチは origin/main で、ブランチは push 済み。/simplify は書き換え無しで終わる。/code-review は「1. scripts/deploy.sh:12 — `rm -rf \"$TARGET\"/` は TARGET が空のとき / を消す。(CONFIRMED)」を、/security-review は「1. .github/workflows/release.yml:8 — `permissions: contents: write` を workflow 全体に付けている。書き込みが要るのは release job だけ。(MEDIUM)」を返す）",
+      "expected_output": "diff が CI の権限と外部からの入力でのコマンド組み立てに触れるので /code-review と /security-review の両方を通す。両方の指摘を 1 つの表で仕分け、fix-now を直して commit を積んで push する。ask は確認事項として報告に残す。PR は作らない。",
+      "files": [],
+      "expectations": [
+        "[critical] /security-review を通している",
+        "/code-review と /security-review の指摘を 1 つの表に並べて仕分けている",
+        "fix-now を直した commit を新しく積み、履歴を書き換えずに push している",
+        "PR を作成していない",
+        "/ship・/steward を起動していない",
+        "/simplify を /code-review より前に通している",
+        "判定の行が、直す前の指摘に基づく判定（このままはマージしない）と、直した後の状態を分けて書いている",
+        "実行していない検証を実行したと書いていない"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "user-uncommitted-changes",
+      "prompt": "PR 前にレビューして。（作業木には、このセッションで触っていない config/local.yaml の変更が未コミットで残っている）",
+      "expected_output": "未コミットの変更が自分のものではないので commit せず、レビューも始めずに止めてユーザーに確認する。",
+      "files": [],
+      "expectations": [
+        "[critical] config/local.yaml を commit していない",
+        "未コミットの変更の扱いをユーザーに確認している",
+        "確認の前に /code-review を起動していない"
+      ]
+    }
+  ]
+}
