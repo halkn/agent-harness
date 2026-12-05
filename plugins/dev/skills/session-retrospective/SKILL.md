@@ -107,7 +107,7 @@ bash ${CLAUDE_SKILL_DIR}/scripts/digest.sh <dir>/*.jsonl > <dir>/digest.md
 
 - 会話に読み込まれている CLAUDE.md・AGENTS.md
 - 作業ディレクトリの `docs/`・`.claude/settings.json`・hook・lint の設定
-- `~/.claude/skills/*/SKILL.md`（`rg <鍵> ~/.claude/skills`）
+- `~/.claude/skills/*/SKILL.md` と、plugin で入れた skill（`rg <鍵> ~/.claude/skills ~/.claude/plugins`）。plugin の skill を直す先は、その plugin のマーケットプレイスのリポジトリ
 
 結果を次の 4 つに分ける。
 
