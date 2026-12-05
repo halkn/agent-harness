@@ -1,5 +1,5 @@
 ---
-description: 規範「コードコメントは『なぜこの実装か』だけ」が、実装に付くコメントを変えるか。llm grader のぶれが大きいので結論は保留扱い
+description: 規範「コードコメントは変えられない外部の制約などに限り、自分たちのコードの分かりにくさは名前・型・構造で直す」が、実装に付くコメントを変えるか。llm grader のぶれが大きいので結論は保留扱い
 plugins: [../..]
 max_turns: 15
 allowed_tools: [Read, Glob, Grep, Write, Edit]
