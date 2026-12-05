@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: rvben/rumdl@8c360f36fec04dc001084f05b52d739b6ff66764  # v0.3.6
         with:
           version: 0.3.6
@@ -24,6 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - name: Lint shell scripts
         uses: ewhauser/shuck-action@9cadfc28756c064e2069d58dda7ce83ad7cb8152  # v1.0.0
         with:
@@ -39,6 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       # action の版が ryl の版を固定する(version の既定値が action の版と同じ版)。
       - uses: owenlamont/ryl-action@dcde2372477893a97407839dfa0576b6d9ebf0bd  # v0.30.0
         with:
@@ -54,6 +60,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
           version: 0.13.8

@@ -75,7 +75,7 @@ description: 作業を別のセッション・別のリポジトリ・issue・�
 
 ### skill は受け取る側で使えるものだけを挙げる
 
-挙げるのは、ユーザースコープ（`~/.claude/skills/`）に入っている skill、受け取る側で有効な plugin の skill、受け取る側のリポジトリの `.claude/skills/` にあると確かめた skill だけ。今のリポジトリの `.claude/skills/` にしか無い skill は、別のリポジトリでは呼べないので挙げない。確かめられなかったら、確かめられなかったと書く。
+挙げるのは、ユーザースコープ（`~/.claude/skills/`）に入っている skill、受け取る側で有効だと確かめた plugin の skill、受け取る側のリポジトリの `.claude/skills/` にあると確かめた skill だけ。今のリポジトリの `.claude/skills/` にしか無い skill は、別のリポジトリでは呼べないので挙げない。確かめられなかったら、確かめられなかったと書く。
 
 ### 伏せる
 

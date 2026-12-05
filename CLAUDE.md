@@ -44,7 +44,7 @@ skill ごとの `skills/<name>/evals/evals.json` は skill-creator の形式で�
 `.github/workflows/ci.yml` が PR ごとに、`rumdl`・`shuck`・`ryl` と、`check-plugins.py`・`claude plugin validate --strict`（マーケットプレイスと各 plugin）を回す。
 
 - `uses:` は、公式の `actions/*` も含めて 40 桁のコミット SHA で固定し、後ろに `# vX.Y.Z` の形で完全な版のタグを書く。タグは別のコミットに付け替えられるため。SHA は `git ls-remote --tags https://github.com/<owner>/<repo>.git` で、注釈付きタグなら `^{}` の行の値を使う
-- action の更新は Dependabot（`.github/dependabot.yml`）に任せる。action の入力で固定したツールの版（`rumdl` の `version`、`shuck-version`、`setup-uv` の `version`）と `CLAUDE_CODE_VERSION` は Dependabot が上げないので、手で上げる。`ryl` は action の版で決まる
+- action の更新は Dependabot（`.github/dependabot.yml`）に任せる。action の入力で固定したツールの版（`rumdl` の `version`、`shuck-version`、`setup-uv` の `version`、`setup-node` の `node-version`）、`CLAUDE_CODE_VERSION`、`check-plugins.py` の inline metadata の依存の版は Dependabot が上げないので、手で上げる。`ryl` は action の版で決まる
 - `.rumdl.toml`・`.ryl.toml`・`shuck.toml` はリポジトリに置く。どのツールもユーザーの設定とマージしないため、無いと CI とローカルで結果がずれる
 
 ローカルで同じ検査をする:

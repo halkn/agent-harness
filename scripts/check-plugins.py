@@ -137,8 +137,14 @@ def check_rules(root: Path) -> list[str]:
 
 def check(root: Path) -> list[str]:
     errors = check_marketplace(root)
-    for path in sorted(root.glob("plugins/*/skills/*/SKILL.md")):
-        errors += check_skill(path, str(path.relative_to(root)))
+    for skill_dir in sorted(p for p in root.glob("plugins/*/skills/*") if p.is_dir()):
+        path = skill_dir / "SKILL.md"
+        rel = str(path.relative_to(root))
+        # macOS の既定のファイルシステムは大文字小文字を区別せず、skill.md でも exists() が通る。
+        if "SKILL.md" not in {p.name for p in skill_dir.iterdir()}:
+            errors.append(f"{rel}: 無い")
+            continue
+        errors += check_skill(path, rel)
     errors += check_rules(root)
     return errors
 
