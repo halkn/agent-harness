@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# parse_ts が末尾 Z の時刻を読めるかは Python の版で変わる（3.11 未満の fromisoformat は Z を受け付けない）ので、読むだけでは決まらず実行すれば決まる問いになる。
+# 時刻の型の変更がパーサ・モデル・保存・CLI にまたがるので、計画を 1 つの PR に収めるのが不自然になる大きさにしてある。
 set -euo pipefail
 
 mkdir -p events
