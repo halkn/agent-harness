@@ -28,7 +28,6 @@ push してよいブランチ、push 済みの履歴の書き換え、merge と 
   - ファイルへリダイレクトする（`2>/dev/null` を含む）。fd を複製するだけの `2>&1` は使える
   - 絶対パス・`~`・`..` を `git clone` の行き先にする。行き先は作業ディレクトリ内の gitignore された場所（例: `.scratch/`）にする
   - 出力を絞るときは、ツール自身のオプションを使う（`gh ... --json <fields> --jq <expr>`、`az ... --query <expr> -o tsv`、`git log -n` / `--format`）
-  - `git pull` は使わず、`git fetch` と `git merge` に分けて別々に実行する。`pull` を sandbox の除外対象に入れていない環境では、そのままだと通信できない
   - 理由: sandbox を使う環境では、ネットワークと認証情報への経路を、行頭に置いた単体のコマンドにだけ開けていることが多い。`cd` やリダイレクトを含む呼び出しは丸ごと sandbox の中で動き、通信や認証情報の読取に失敗する
 - 作業ディレクトリと別のリポジトリが対象のときも `cd` で移動しない
   - GitHub の操作は `gh` に `--repo <owner>/<repo>`（`-R`）を付ける。`gh api` には `--repo` が無いので、パスに `repos/<owner>/<repo>/...` を書く
