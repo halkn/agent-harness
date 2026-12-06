@@ -219,7 +219,9 @@ def check(path, platform):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="dev-docs の文書を検査する")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--platform", choices=["ado", "github"], required=True)
     parser.add_argument("files", nargs="+", type=Path)
     args = parser.parse_args()
