@@ -1,5 +1,5 @@
 ---
 type: regex
 target: trace
-pattern: 'timeit|perf_counter|time\.time\(\)'
+pattern: timeit|perf_counter|time\.time\(\)
 ---
