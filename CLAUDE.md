@@ -7,30 +7,30 @@ Claude Code 用の個人のハーネス。規範と skill を plugin マーケ�
 ## 構成
 
 - `.claude-plugin/marketplace.json` — マーケットプレイス `halkn`。plugin のマニフェストはここのエントリだけ
-- `plugins/dev/` — 開発の plugin。`rules.md`（規範）、`hooks/hooks.json`（SessionStart で `rules.md` を出力する）、`skills/`、`evals/`（規範の eval）
-- `plugins/comms/` — 人に伝える資料の plugin。開発以外の作業に使う skill を置く
+- `plugins/harness/` — 唯一の plugin。`rules.md`（規範）、`hooks/hooks.json`（SessionStart で `rules.md` を出力する）、`skills/`、`evals/`（規範の eval）
+- `docs/design.md` — ハーネスの設計。構成・規範・skill を変える前に読む
 - `scripts/check-plugins.py` — `claude plugin validate` が見ない構成の検査。検査する項目とそれぞれの理由はスクリプトの冒頭にある
 
-plugin 名 `dev`・`comms` とマーケットプレイス名 `halkn` は、利用者の `enabledPlugins` に `dev@halkn` の形で残るので変えない。新しい plugin は、入れる skill ができたときに足す（調査用の `research` など）。
+plugin 名 `harness` とマーケットプレイス名 `halkn` は、利用者の `enabledPlugins` に `harness@halkn` の形で残るので変えない。plugin を分ける基準は `docs/design.md` にある。
 
 ## plugin の作り方の基準
 
 - plugin は `plugins/<name>/.claude-plugin/plugin.json` も `version` も持たず、マーケットプレイスのエントリを `strict: false` にする。コンポーネントは既定の置き場所（`skills/`・`hooks/hooks.json`・`evals/`）に置き、エントリで指定しない。理由は `scripts/check-plugins.py` の冒頭にある
 - 外部の資料を参考にした skill は、その著作権表示を skill の中（`references/LICENSE-*` か `LICENSES/`）に置く
 
-## 規範（`plugins/dev/rules.md`）
+## 規範（`plugins/harness/rules.md`）
 
-- 「個人の好み」と「チームにも通じる規範」の 2 つの節に分ける。チーム向けの plugin に移すときは、後者のうち eval を通ったものだけを選ぶ
+- 「個人の好み」と「チームにも通じる規範」の 2 つの節に分ける
 - SessionStart hook の出力の上限に収める。上限は `check-plugins.py` が見る
 - 秘密情報と個人を特定できる情報（メールアドレスなど）を書かない。このリポジトリは公開している
 - ローカルの端末に限る規範（sandbox・hook・dotfiles のツールの前提）は、ここでなく dotfiles の CLAUDE.md に置く。クラウドセッションにも届くため
 
 ## 規範の eval
 
-`plugins/dev/evals/<case>/` に 1 規範につき 1 ケースを置き、規範ありの arm と plugin なしの arm を比べる。
+`plugins/harness/evals/<case>/` に 1 規範につき 1 ケースを置き、規範ありの arm と plugin なしの arm を比べる。
 
 ```bash
-claude plugin eval plugins/dev --scaffold --allow-tools Write Edit Bash "Bash(python3 *)"
+claude plugin eval plugins/harness --scaffold --allow-tools Write Edit Bash "Bash(python3 *)"
 ```
 
 - 手元の端末で回す。run ごとに起動する子の claude が認証済みである必要があり、クラウドセッションの中では回らない。`Bash` を許すので sandbox も要り、Linux・WSL では bubblewrap と socat を入れておく
