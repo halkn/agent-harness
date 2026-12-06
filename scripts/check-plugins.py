@@ -15,10 +15,10 @@
 - plugins/dev/rules.md が SessionStart hook の出力の上限(10,000 字)以下であること。超えると先頭の
   2,000 字の preview とファイルのパスに置き換わり、規範の後半が Claude に届かない
 
-使い方: uv run scripts/check-plugins.py [リポジトリのルート(既定: このスクリプトの親)]
 問題があれば stderr に出して終了コード 1 で終わる。
 """
 
+import argparse
 import json
 import re
 import sys
@@ -150,7 +150,17 @@ def check(root: Path) -> list[str]:
 
 
 def main() -> int:
-    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "root",
+        nargs="?",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent,
+        help="リポジトリのルート(既定: このスクリプトの親)",
+    )
+    root = parser.parse_args().root
     errors = check(root)
     for error in errors:
         print(error, file=sys.stderr)

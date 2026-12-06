@@ -9,7 +9,7 @@
   "target": {
     "kind": "pr",
     "label": "PR #12 — add review-report skill",
-    "url": "https://github.com/halkn/skills/pull/12",
+    "url": "https://github.com/halkn/agent-harness/pull/12",
     "base": "main",
     "head": "skill/review-report"
   },
