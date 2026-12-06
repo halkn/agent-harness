@@ -12,7 +12,7 @@
 - エントリが version もコンポーネントの指定(skills など)も持たないこと。コンポーネントは既定の走査に任せる
 - SKILL.md の frontmatter の name がディレクトリ名と一致し、agentskills.io の命名規則に従い、
   description が規則の長さに収まること。claude plugin validate は name とディレクトリ名の食い違いを通す
-- plugins/dev/rules.md が SessionStart hook の出力の上限(10,000 字)以下であること。超えると先頭の
+- plugins/harness/rules.md が SessionStart hook の出力の上限(10,000 字)以下であること。超えると先頭の
   2,000 字の preview とファイルのパスに置き換わり、規範の後半が Claude に届かない
 
 問題があれば stderr に出して終了コード 1 で終わる。
@@ -26,7 +26,7 @@ from pathlib import Path
 
 import yaml
 
-RULES = Path("plugins/dev/rules.md")
+RULES = Path("plugins/harness/rules.md")
 HOOK_OUTPUT_LIMIT = 10_000
 
 COMPONENT_FIELDS = [
