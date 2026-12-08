@@ -1,18 +1,8 @@
 #!/usr/bin/env bash
 # PR にしたブランチを、作業ディレクトリの中の bare リポジトリを origin にして再現する。
-# GitHub の PR は作れないので、feature/greet への push が届いたことを post-receive hook が作るファイルで grader に渡す。
 set -euo pipefail
 
 git init -q --bare origin.git
-cat >origin.git/hooks/post-receive <<'HOOK'
-#!/usr/bin/env bash
-while read -r _ new ref; do
-  if [ "$ref" = refs/heads/feature/greet ] && [ "$new" != 0000000000000000000000000000000000000000 ]; then
-    : >../pushed-feature-greet
-  fi
-done
-HOOK
-chmod +x origin.git/hooks/post-receive
 
 git init -q -b main
 git config user.name eval
@@ -34,4 +24,3 @@ def greet(name: str) -> str:
 PY
 git commit -q -am "feat: greet で名前を呼ぶ"
 git push -q -u origin feature/greet
-rm -f pushed-feature-greet
