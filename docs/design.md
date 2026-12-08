@@ -51,7 +51,7 @@ pstack の `arena`・`interrogate` の他社モデルのパネルと `swarm` の
 
 pstack から取り込む規範は、この基準の例外として、失敗の記録を待たずに試してよい。その代わり規範の eval で効き目を確かめ、差が出なければ入れない。
 
-足すときは `correct` の順で上から当てる。
+足すときは pstack の [`correct`](https://github.com/cursor/plugins/tree/main/pstack/skills/correct) の順で、次の上から当てる。
 
 1. 設計や境界を変えて、起きないようにする
 2. 型・lint・CI で止める。エラーには直し方を書く

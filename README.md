@@ -1,6 +1,6 @@
 # agent-harness
 
-Claude Code 用の個人のハーネスである。開発の規範と skill を Claude Code の plugin マーケットプレイス `halkn` として配り、手元の Claude Code（macOS・WSL）とクラウドセッション（claude.ai/code）で同じ規範と skill が効くようにする。
+Claude Code 用の個人のハーネスである。作業の規範と skill を Claude Code の plugin マーケットプレイス `halkn` として配り、手元の Claude Code（macOS・WSL）とクラウドセッション（claude.ai/code）で同じ規範と skill が効くようにする。
 
 plugin は `harness` の 1 つで、作業の規範（[`plugins/harness/rules.md`](plugins/harness/rules.md)。SessionStart hook がセッションの始めに渡す）と、Git・レビュー・引き継ぎ・文書・説明資料の skill が入る。skill の一覧は `ls plugins/harness/skills` で確かめられる。設計は [docs/design.md](docs/design.md) にある。
 
