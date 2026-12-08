@@ -1,13 +1,8 @@
 # agent-harness
 
-Claude Code 用の個人のハーネスである。開発の規範と skill を Claude Code の plugin マーケットプレイス `halkn` として配り、手元の Claude Code（macOS・WSL）とクラウドセッション（claude.ai/code）で同じ規範と skill が効くようにする。
+Claude Code 用の個人のハーネスである。作業の規範と skill を Claude Code の plugin マーケットプレイス `halkn` として配り、手元の Claude Code（macOS・WSL）とクラウドセッション（claude.ai/code）で同じ規範と skill が効くようにする。
 
-| plugin | 入るもの |
-|---|---|
-| `dev` | 開発の規範（[`plugins/dev/rules.md`](plugins/dev/rules.md)。SessionStart hook がセッションの始めに渡す）と、Git・レビュー・引き継ぎ・文書の skill |
-| `comms` | 勉強会の資料・報告・説明など、人に伝える資料を作る skill |
-
-skill の一覧は `ls plugins/*/skills` で確かめられる。
+plugin は `harness` の 1 つで、作業の規範（[`plugins/harness/rules.md`](plugins/harness/rules.md)。SessionStart hook がセッションの始めに渡す）と、Git・レビュー・引き継ぎ・文書・説明資料の skill が入る。skill の一覧は `ls plugins/harness/skills` で確かめられる。設計は [docs/design.md](docs/design.md) にある。
 
 ## 前提
 
@@ -27,17 +22,18 @@ skill の一覧は `ls plugins/*/skills` で確かめられる。
 1. plugin を入れる。
 
    ```text
-   /plugin install dev@halkn
-   /plugin install comms@halkn
+   /plugin install harness@halkn
    ```
 
 ### claude.ai（クラウドセッション・チャット・Cowork）
 
 1. claude.ai/customize/plugins で、マーケットプレイス `halkn/agent-harness` を足す。
-1. `dev` と `comms` を有効にする。
+1. `harness` を有効にする。
 1. マーケットプレイスの Sync automatically を有効にする。
 
-claude.ai で有効にした plugin は、チャット・Cowork と、claude.ai のアカウントでサインインした手元の Claude Code（`dev@synced` の形）にも入る。手元で `dev@halkn` も入れていれば、手元で入れたほうが読み込まれ、同期したほうは読み込まれない。
+claude.ai で有効にした plugin は、チャット・Cowork と、claude.ai のアカウントでサインインした手元の Claude Code（`harness@synced` の形）にも入る。手元で `harness@halkn` も入れていれば、手元で入れたほうが読み込まれ、同期したほうは読み込まれない。
+
+以前の `dev`・`comms` を入れていたら、手元では `/plugin uninstall dev@halkn` と `/plugin uninstall comms@halkn` で、claude.ai では両方を無効にして外す。
 
 plugin は版を持たないので、`main` の commit がそのまま新しい版になる。
 
