@@ -68,6 +68,8 @@ jobs:
           enable-cache: false
       - name: Check plugin layout, skill frontmatter and rules length
         run: uv run scripts/check-plugins.py
+      - name: Test check-plugins.py
+        run: uv run --no-project --with-requirements scripts/check-plugins.py --with-requirements scripts/test_check_plugins.py pytest scripts
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version: 22

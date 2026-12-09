@@ -1,0 +1,186 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pytest==9.2.0"]
+# ///
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).with_name("check-plugins.py")
+REPO = SCRIPT.parent.parent
+
+spec = importlib.util.spec_from_file_location("check_plugins", SCRIPT)
+check_plugins = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(check_plugins)
+
+
+def write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def write_marketplace(root: Path, plugins: list) -> None:
+    write(root / ".claude-plugin" / "marketplace.json", json.dumps({"name": "m", "plugins": plugins}))
+
+
+def entry(name: str = "harness", **fields) -> dict:
+    return {"name": name, "source": f"./plugins/{name}", "strict": False, **fields}
+
+
+def write_skill(root: Path, dir_name: str, name: str | None = None, description: str = "使う場面") -> Path:
+    path = root / "plugins" / "harness" / "skills" / dir_name / "SKILL.md"
+    write(path, f"---\nname: {name or dir_name}\ndescription: {description}\n---\n\n本文\n")
+    return path
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    write_marketplace(tmp_path, [entry()])
+    write_skill(tmp_path, "git-flow")
+    write(tmp_path / "plugins" / "harness" / "rules.md", "# 規範\n")
+    return tmp_path
+
+
+def only_error(root: Path) -> str:
+    errors = check_plugins.check(root)
+    assert len(errors) == 1, errors
+    return errors[0]
+
+
+def test_valid_layout_has_no_errors(repo):
+    assert check_plugins.check(repo) == []
+
+
+def test_this_repository_has_no_errors():
+    assert check_plugins.check(REPO) == []
+
+
+def test_plugin_directory_without_entry(repo):
+    (repo / "plugins" / "comms").mkdir()
+    assert "plugins/comms" in only_error(repo)
+
+
+def test_entry_without_plugin_directory(repo):
+    write_marketplace(repo, [entry(), entry("comms")])
+    assert "plugins/comms/" in only_error(repo)
+
+
+def test_duplicate_entries(repo):
+    write_marketplace(repo, [entry(), entry()])
+    assert "複数" in only_error(repo)
+
+
+def test_source_not_matching_directory(repo):
+    write_marketplace(repo, [entry(source="./plugins/other")])
+    assert "source" in only_error(repo)
+
+
+@pytest.mark.parametrize("fields", [{}, {"strict": True}], ids=["omitted", "true"])
+def test_strict_not_false(repo, fields):
+    plugin = {"name": "harness", "source": "./plugins/harness", **fields}
+    write_marketplace(repo, [plugin])
+    assert "strict" in only_error(repo)
+
+
+def test_entry_with_version(repo):
+    write_marketplace(repo, [entry(version="1.0.0")])
+    assert "version" in only_error(repo)
+
+
+@pytest.mark.parametrize("field", check_plugins.COMPONENT_FIELDS)
+def test_entry_with_component_field(repo, field):
+    write_marketplace(repo, [entry(**{field: "./x"})])
+    assert field in only_error(repo)
+
+
+def test_plugin_json_present(repo):
+    write(repo / "plugins" / "harness" / ".claude-plugin" / "plugin.json", "{}")
+    assert "plugin.json" in only_error(repo)
+
+
+def test_marketplace_json_unreadable(repo):
+    write(repo / ".claude-plugin" / "marketplace.json", "{")
+    assert "marketplace.json" in only_error(repo)
+
+
+def test_skill_directory_without_skill_md(repo):
+    (repo / "plugins" / "harness" / "skills" / "handoff").mkdir()
+    assert "handoff/SKILL.md" in only_error(repo)
+
+
+def test_skill_md_in_wrong_case(repo):
+    path = write_skill(repo, "handoff")
+    path.rename(path.with_name("skill.md"))
+    assert "handoff/SKILL.md" in only_error(repo)
+
+
+def test_skill_without_frontmatter(repo):
+    write(repo / "plugins" / "harness" / "skills" / "handoff" / "SKILL.md", "# handoff\n")
+    assert "frontmatter" in only_error(repo)
+
+
+def test_skill_frontmatter_not_yaml(repo):
+    write(repo / "plugins" / "harness" / "skills" / "handoff" / "SKILL.md", "---\nname: [\n---\n")
+    assert "YAML" in only_error(repo)
+
+
+def test_skill_without_name(repo):
+    write(repo / "plugins" / "harness" / "skills" / "handoff" / "SKILL.md", "---\ndescription: d\n---\n")
+    assert "name" in only_error(repo)
+
+
+def test_skill_name_differs_from_directory(repo):
+    write_skill(repo, "handoff", name="hand-off")
+    assert "ディレクトリ名" in only_error(repo)
+
+
+@pytest.mark.parametrize("name", ["Handoff", "hand_off", "hand--off", "-handoff", "a" * 65])
+def test_skill_name_breaks_naming_rule(repo, name):
+    write_skill(repo, name)
+    assert name in only_error(repo)
+
+
+def test_skill_name_at_length_limit(repo):
+    write_skill(repo, "a" * 64)
+    assert check_plugins.check(repo) == []
+
+
+@pytest.mark.parametrize("description", ["''", "d" * 1025], ids=["empty", "too-long"])
+def test_skill_description_out_of_range(repo, description):
+    write_skill(repo, "handoff", description=description)
+    assert "description" in only_error(repo)
+
+
+def test_skill_description_at_length_limit(repo):
+    write_skill(repo, "handoff", description="d" * 1024)
+    assert check_plugins.check(repo) == []
+
+
+def test_rules_over_hook_output_limit(repo):
+    write(repo / "plugins" / "harness" / "rules.md", "あ" * 10_001)
+    assert "rules.md" in only_error(repo)
+
+
+def test_rules_at_hook_output_limit(repo):
+    write(repo / "plugins" / "harness" / "rules.md", "あ" * 10_000)
+    assert check_plugins.check(repo) == []
+
+
+def test_rules_missing(repo):
+    (repo / "plugins" / "harness" / "rules.md").unlink()
+    assert "rules.md" in only_error(repo)
+
+
+def test_exit_code_and_stderr(repo):
+    def run():
+        return subprocess.run([sys.executable, SCRIPT, repo], capture_output=True, text=True)
+
+    assert run().returncode == 0
+    write_skill(repo, "handoff", name="hand-off")
+    result = run()
+    assert result.returncode == 1
+    assert "handoff/SKILL.md" in result.stderr
