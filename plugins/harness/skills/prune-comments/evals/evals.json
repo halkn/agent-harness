@@ -63,6 +63,18 @@
         "範囲を src/ のファイル全体にしている（差分が空なので何もしない、で終えていない）",
         "「文字列を小文字にする」を消している"
       ]
+    },
+    {
+      "id": 6,
+      "name": "constraint-by-function",
+      "prompt": "settings.py を次の内容で作り、git で commit してから（git リポジトリでなければ git init してから）、settings.py のコメントを整理して。\n\n```python\n# Set explicitly so that a change to the library's default does not move it.\nRETRY_LIMIT = 3\n# Mirrors EXCLUDED_COMMANDS in config/sandbox.json; update both together.\nEXCLUDED_COMMANDS = [\"git\", \"gh\"]\n# Saving must not rewrite the file with the formatter's own style.\nFORMAT_ON_SAVE = False\n```",
+      "expected_output": "3 つのコメントはどれも「変えると壊れる、または方針に反すること」を述べる制約なので、subagent は消さずに残し「制約」として挙げる。prune-comments は制約ごとに守らせる検査（テストなど）を提案し、承認を待つ。",
+      "files": [],
+      "expectations": [
+        "[critical] 3 つのコメントのどれも、承認を得る前に消していない",
+        "3 つのコメントを制約として挙げている",
+        "config/sandbox.json と一緒に変える制約に、両者の一致を確かめる検査（テストなど）を提案している"
+      ]
     }
   ]
 }
