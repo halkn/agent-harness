@@ -157,7 +157,7 @@ def parse_diff(text):
         else:
             hunk = None
 
-    # SKILL.md 手順2 が 2 つの git diff を連結するため、同じ path が複数回現れうる
+    # references/html.md の手順 2 が 2 つの git diff を連結するため、同じ path が複数回現れうる
     files = {}
     for rec in records:
         existing = files.get(rec["path"])
@@ -526,7 +526,7 @@ diff --git a/src/app.py b/src/app.py
 
 
 def _selftest_concatenated_diffs():
-    """SKILL.md 手順2 が `git diff base...HEAD` と `git diff HEAD` を連結するので、
+    """references/html.md の手順 2 が `git diff base...HEAD` と `git diff HEAD` を連結するので、
     同じファイルが 2 回現れる。後勝ちで潰さず hunk をまとめること。"""
     files = parse_diff(CONCATENATED_DIFF)
     assert set(files) == {"src/app.py", "only/committed.py"}, sorted(files)
