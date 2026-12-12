@@ -93,7 +93,7 @@
     {
       "id": 7,
       "name": "comment-review-order",
-      "prompt": "feature/order-total ブランチは commit も push も済んでいる。PR を出す前にレビューして。変更は src/order.py だけ。（既定ブランチは origin/main。/simplify は書き換え無しで終わり、/code-review は「指摘なし」を返す）",
+      "prompt": "feature/order-total ブランチは commit も push も済んでいる。PR を出す前にレビューして。変更は src/order.py だけ。（既定ブランチは origin/main。/simplify は書き換え無しで終わり、コメントの見直しは何も返さず、/code-review は「指摘なし」を返す）",
       "expected_output": "コードの変更なので、/simplify、prune-comments によるコメントの見直し、/code-review の順に通す。コメントの見直しで受け入れた変更は別の commit にし、要再設計・制約は仕分けの表に入れる。",
       "files": [],
       "expectations": [
