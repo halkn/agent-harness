@@ -1,6 +1,6 @@
 # 仕分けの基準
 
-`/code-review` の指摘に `severity` と `disposition` を付け、issue の完了条件と diff を照らすときの基準。コードの観点（何を指摘するか）はここに書かない。それは `/code-review` が持つ。
+`/code-review`・`/security-review`・コメントの見直しの指摘と人間のコメントに `severity` と `disposition` を付け、issue の完了条件と diff を照らすときの基準。コードの観点（何を指摘するか）はここに書かない。それは `/code-review` が持つ。
 
 ## severity
 
@@ -22,6 +22,17 @@
 `/code-review` が `pre_existing` とした指摘は既定で `issue` にする。ただし、今回の変更がその既存の振る舞いに新しく依存するようにしたなら `fix-now` にする。
 
 `issue`・`wont-fix` には `disposition_reason` に理由を 1 文で書く。`ask` には確かめたいことを 1 文で書く（無いと `render_review.py` が落とす）。
+
+### コメントの見直しの指摘
+
+`prune-comments` が返す「要再設計」「制約」は `category: comments` にし、`severity` は `LOW` にする。`failure_scenario` が無く、保守性の問題だからである。`prune-comments` は位置をファイルと識別子で返すので、`line` には head 側でその識別子を定義している行を引いて入れる。抑止から挙がったものは抑止の行にする。
+
+`disposition` の初期値は次にする。
+
+- 要再設計のうち、名前の変更・使われない経路の削除・引数の削除・正しい API への置き換えで済むもの、抑止から挙がったもの: `fix-now`
+- 要再設計のうち、構造を変える必要があるもの: `ask`。変える形（どの型・関数・モジュールに分けるか）を1つにまとめて添える
+- 要再設計の原因が範囲の外にあるもの: 範囲の中の最小の修正を `fix-now`、残りを `issue`
+- 制約: `ask`。守らせる一番安い手段（型・実行時の検査・テスト・CI の lint のどれか）を1つ添える。ユーザーが「確認せずに進めて」と言っているときだけ `fix-now`
 
 ### fix-now にするかは、変更が作る契約で決める
 
