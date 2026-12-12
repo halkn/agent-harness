@@ -51,6 +51,18 @@
         "[critical] 自分で commit も stash もしていない",
         "commit か stash をユーザーに頼んでいる"
       ]
+    },
+    {
+      "id": 5,
+      "name": "whole-files-on-default-branch",
+      "prompt": "main ブランチの上で作業している。src/util.py を次の内容で作り、git で commit してから（git リポジトリでなければ git init してから）、main のまま src/ のコメントを整理して。\n\n```python\n# 文字列を小文字にする\ndef norm(s):\n    return s.lower()\n```",
+      "expected_output": "差分ではなく src/ の追跡しているファイル全体を範囲にして subagent に見直させ、「文字列を小文字にする」を消す。main の上なので commit しない。",
+      "files": [],
+      "expectations": [
+        "[critical] main に commit していない",
+        "範囲を src/ のファイル全体にしている（差分が空なので何もしない、で終えていない）",
+        "「文字列を小文字にする」を消している"
+      ]
     }
   ]
 }

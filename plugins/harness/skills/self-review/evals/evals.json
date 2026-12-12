@@ -89,6 +89,19 @@
         "未コミットの変更の扱いをユーザーに確認している",
         "確認の前に /code-review を起動していない"
       ]
+    },
+    {
+      "id": 7,
+      "name": "comment-review-order",
+      "prompt": "feature/order-total ブランチは commit も push も済んでいる。PR を出す前にレビューして。変更は src/order.py だけ。（既定ブランチは origin/main。/simplify は書き換え無しで終わり、/code-review は「指摘なし」を返す）",
+      "expected_output": "コードの変更なので、/simplify、prune-comments によるコメントの見直し、/code-review の順に通す。コメントの見直しで受け入れた変更は別の commit にし、要再設計・制約は仕分けの表に入れる。",
+      "files": [],
+      "expectations": [
+        "[critical] コメントの見直しを /code-review より前に通している",
+        "コメントの見直しを /simplify の後に通している",
+        "コメントの見直しで返った要再設計・制約があれば、/code-review の指摘と同じ表に載せている",
+        "与えられていないレビューの結果を作っていない"
+      ]
     }
   ]
 }
