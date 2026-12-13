@@ -66,7 +66,7 @@ jobs:
         with:
           version: 0.13.8
           enable-cache: false
-      - name: Check plugin layout, skill frontmatter and rules length
+      - name: Check plugin layout, skill frontmatter, rules length and rules hook
         run: uv run scripts/check-plugins.py
       - name: Test check-plugins.py
         run: uv run --no-project --with-requirements scripts/check-plugins.py --with-requirements scripts/test_check_plugins.py pytest scripts
