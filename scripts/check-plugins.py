@@ -12,8 +12,8 @@
 - エントリが version もコンポーネントの指定(skills など)も持たないこと。コンポーネントは既定の走査に任せる
 - SKILL.md の frontmatter の name がディレクトリ名と一致し、agentskills.io の命名規則に従い、
   description が規則の長さに収まること。claude plugin validate は name とディレクトリ名の食い違いを通す
-- plugins/harness/rules.md が SessionStart hook の出力の上限(10,000 字)以下であること。超えると先頭の
-  2,000 字の preview とファイルのパスに置き換わり、規範の後半が Claude に届かない
+- どの plugin も rules.md を持ち、SessionStart hook の出力の上限(10,000 字)以下であること。超えると
+  先頭の 2,000 字の preview とファイルのパスに置き換わり、規範の後半が Claude に届かない
 
 問題があれば stderr に出して終了コード 1 で終わる。
 """
@@ -26,7 +26,6 @@ from pathlib import Path
 
 import yaml
 
-RULES = Path("plugins/harness/rules.md")
 HOOK_OUTPUT_LIMIT = 10_000
 
 COMPONENT_FIELDS = [
@@ -124,14 +123,15 @@ def check_skill(path: Path, rel: str) -> list[str]:
     return errors
 
 
-def check_rules(root: Path) -> list[str]:
-    path = root / RULES
+def check_rules(root: Path, plugin_dir: Path) -> list[str]:
+    path = plugin_dir / "rules.md"
+    rel = path.relative_to(root)
     try:
         length = len(path.read_text(encoding="utf-8"))
     except OSError as e:
-        return [f"{RULES}: 読めない: {e}"]
+        return [f"{rel}: 読めない: {e}"]
     if length > HOOK_OUTPUT_LIMIT:
-        return [f"{RULES}: {length} 字で、hook の出力の上限 {HOOK_OUTPUT_LIMIT} 字を超える"]
+        return [f"{rel}: {length} 字で、hook の出力の上限 {HOOK_OUTPUT_LIMIT} 字を超える"]
     return []
 
 
@@ -145,7 +145,8 @@ def check(root: Path) -> list[str]:
             errors.append(f"{rel}: 無い")
             continue
         errors += check_skill(path, rel)
-    errors += check_rules(root)
+    for plugin_dir in sorted(p for p in (root / "plugins").iterdir() if p.is_dir()):
+        errors += check_rules(root, plugin_dir)
     return errors
 
 

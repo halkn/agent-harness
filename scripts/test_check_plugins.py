@@ -27,8 +27,15 @@ def write_marketplace(root: Path, plugins: list) -> None:
     write(root / ".claude-plugin" / "marketplace.json", json.dumps({"name": "m", "plugins": plugins}))
 
 
+PLUGINS = ["harness", "craft"]
+
+
 def entry(name: str = "harness", **fields) -> dict:
     return {"name": name, "source": f"./plugins/{name}", "strict": False, **fields}
+
+
+def entries(*extra: dict, **harness_fields) -> list[dict]:
+    return [entry(**harness_fields), entry("craft"), *extra]
 
 
 def write_skill(root: Path, dir_name: str, name: str | None = None, description: str = "使う場面") -> Path:
@@ -39,9 +46,10 @@ def write_skill(root: Path, dir_name: str, name: str | None = None, description:
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
-    write_marketplace(tmp_path, [entry()])
+    write_marketplace(tmp_path, entries())
     write_skill(tmp_path, "git-flow")
-    write(tmp_path / "plugins" / "harness" / "rules.md", "# 規範\n")
+    for name in PLUGINS:
+        write(tmp_path / "plugins" / name / "rules.md", "# 規範\n")
     return tmp_path
 
 
@@ -60,40 +68,40 @@ def test_this_repository_has_no_errors():
 
 
 def test_plugin_directory_without_entry(repo):
-    (repo / "plugins" / "comms").mkdir()
+    write(repo / "plugins" / "comms" / "rules.md", "# 規範\n")
     assert "plugins/comms" in only_error(repo)
 
 
 def test_entry_without_plugin_directory(repo):
-    write_marketplace(repo, [entry(), entry("comms")])
+    write_marketplace(repo, entries(entry("comms")))
     assert "plugins/comms/" in only_error(repo)
 
 
 def test_duplicate_entries(repo):
-    write_marketplace(repo, [entry(), entry()])
+    write_marketplace(repo, entries(entry()))
     assert "複数" in only_error(repo)
 
 
 def test_source_not_matching_directory(repo):
-    write_marketplace(repo, [entry(source="./plugins/other")])
+    write_marketplace(repo, entries(source="./plugins/other"))
     assert "source" in only_error(repo)
 
 
 @pytest.mark.parametrize("fields", [{}, {"strict": True}], ids=["omitted", "true"])
 def test_strict_not_false(repo, fields):
     plugin = {"name": "harness", "source": "./plugins/harness", **fields}
-    write_marketplace(repo, [plugin])
+    write_marketplace(repo, [plugin, entry("craft")])
     assert "strict" in only_error(repo)
 
 
 def test_entry_with_version(repo):
-    write_marketplace(repo, [entry(version="1.0.0")])
+    write_marketplace(repo, entries(version="1.0.0"))
     assert "version" in only_error(repo)
 
 
 @pytest.mark.parametrize("field", check_plugins.COMPONENT_FIELDS)
 def test_entry_with_component_field(repo, field):
-    write_marketplace(repo, [entry(**{field: "./x"})])
+    write_marketplace(repo, entries(**{field: "./x"}))
     assert field in only_error(repo)
 
 
@@ -160,19 +168,32 @@ def test_skill_description_at_length_limit(repo):
     assert check_plugins.check(repo) == []
 
 
-def test_rules_over_hook_output_limit(repo):
-    write(repo / "plugins" / "harness" / "rules.md", "あ" * 10_001)
-    assert "rules.md" in only_error(repo)
+@pytest.mark.parametrize("name", PLUGINS)
+def test_rules_over_hook_output_limit(repo, name):
+    write(repo / "plugins" / name / "rules.md", "あ" * 10_001)
+    assert f"plugins/{name}/rules.md" in only_error(repo)
 
 
-def test_rules_at_hook_output_limit(repo):
-    write(repo / "plugins" / "harness" / "rules.md", "あ" * 10_000)
+@pytest.mark.parametrize("name", PLUGINS)
+def test_rules_at_hook_output_limit(repo, name):
+    write(repo / "plugins" / name / "rules.md", "あ" * 10_000)
     assert check_plugins.check(repo) == []
 
 
-def test_rules_missing(repo):
-    (repo / "plugins" / "harness" / "rules.md").unlink()
-    assert "rules.md" in only_error(repo)
+@pytest.mark.parametrize("name", PLUGINS)
+def test_rules_missing(repo, name):
+    (repo / "plugins" / name / "rules.md").unlink()
+    assert f"plugins/{name}/rules.md" in only_error(repo)
+
+
+def test_craft_entry_broken_alone(repo):
+    write_marketplace(repo, [entry(), entry("craft", strict=True)])
+    assert "craft" in only_error(repo)
+
+
+def test_craft_plugin_json_present(repo):
+    write(repo / "plugins" / "craft" / ".claude-plugin" / "plugin.json", "{}")
+    assert "plugins/craft/" in only_error(repo)
 
 
 def test_exit_code_and_stderr(repo):
