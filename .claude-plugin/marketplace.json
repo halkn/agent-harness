@@ -1,6 +1,6 @@
 {
   "name": "halkn",
-  "description": "Claude Code 用の個人のハーネス。作業の規範と、開発・資料作りの skill（harness）",
+  "description": "Claude Code 用の個人のハーネス。作業の規範と、開発・資料作りの skill（harness）と、その後継として試している短い規範（craft）",
   "owner": {
     "name": "halkn",
     "url": "https://github.com/halkn"
@@ -11,6 +11,18 @@
       "source": "./plugins/harness",
       "strict": false,
       "description": "作業の規範を SessionStart hook で渡し、Git・レビュー・引き継ぎ・文書・説明資料の skill を入れる",
+      "author": {
+        "name": "halkn"
+      },
+      "homepage": "https://github.com/halkn/agent-harness",
+      "repository": "https://github.com/halkn/agent-harness",
+      "license": "MIT"
+    },
+    {
+      "name": "craft",
+      "source": "./plugins/craft",
+      "strict": false,
+      "description": "Git の操作・外部への送信の境界と、出典の確認・PR 単位の計画だけを短い規範として SessionStart hook で渡す。harness と同時に有効にしない",
       "author": {
         "name": "halkn"
       },
