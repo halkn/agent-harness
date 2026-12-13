@@ -20,15 +20,19 @@ model -->|"結果を渡す"| check
 
 | 置くもの | 残す理由 | 今あるもの |
 |---|---|---|
-| 常駐規範 | 好み・環境・判断の既定値は、モデルが知り得ない | `plugins/harness/rules.md` |
+| 常駐規範 | 好み・環境・判断の既定値は、モデルが知り得ない | `plugins/harness/rules.md`、`plugins/craft/rules.md` |
 | skill | 検査スクリプト・資産・型、またはモデルが外しやすい形式や操作を運ぶ | `plugins/harness/skills/` |
-| 検査 | 自己申告でなく、機械で合否を出す | `scripts/check-plugins.py`、CI、`plugins/harness/evals/` |
+| 検査 | 自己申告でなく、機械で合否を出す | `scripts/check-plugins.py`、CI、`plugins/<name>/evals/` |
 
 skill はスクリプト・資産・型か、モデルが外しやすい形式や操作（yomiyasu の呼び方、`az repos` の操作、issue の型など）を運ぶときに残す。手順の一般論だけでできた skill はあり・なしを eval で比べ、差が出なければ消す。
 
 pstack の入口（`poteto-mode`）と playbook は作らない。pstack のガイドも目的と完了条件を渡せば playbook の名前は要らないとしている。工程の並べ方は目的と完了条件からモデルが組み立てる。
 
-plugin は使うセッション（リポジトリ・人・場面）が違うときに分ける。plugin は中の skill と hook をまとめて有効にする単位で、一緒に入った skill の description はどれも発火の判定に加わるためである。今は全部を同じセッションで使うので、plugin は `harness` の1つにする。
+plugin は使うセッション（リポジトリ・人・場面）が違うときに分ける。plugin は中の skill と hook をまとめて有効にする単位で、一緒に入った skill の description はどれも発火の判定に加わるためである。
+
+例外として、作り直しを試すときは、旧版と同じマーケットプレイスに別の名前の plugin として置く。今は旧版の `harness` の開発を凍結し、後継の `craft` を試している。別の plugin にするのは、利用者が設定だけで切り替えと切り戻しをでき、コードの変更を要しないためである。両方を有効にすると規範が 2 つ届くので、同時には有効にしない。切り替えの手順は [README](../README.md) にある。後継が評価に合格したら旧版を退け、plugin を 1 つに戻す。
+
+`rules.md` はモデルへの指示で、権限の制御ではない。push 先・merge・保護設定・外部への送信の境界を規範に書いても、モデルが従うことに頼るだけである。止めなければならない操作は、ホスト側の権限（branch protection・ruleset・トークンの権限）と Claude Code の permission・sandbox で止める。規範はその内側で、依頼の範囲を推定で広げないための既定値として置く。
 
 ## pstack のやり方は頼み方・工程・育て方として取り込む
 
