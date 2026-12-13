@@ -38,6 +38,9 @@ def entries(*extra: dict, **harness_fields) -> list[dict]:
     return [entry(**harness_fields), entry("craft"), *extra]
 
 
+RULES_HOOK = {"type": "command", "command": 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"'}
+
+
 def hooks(event: str = "SessionStart", command: str = 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"') -> str:
     return json.dumps({"hooks": {event: [{"hooks": [{"type": "command", "command": command}]}]}})
 
@@ -211,14 +214,43 @@ def test_rules_hook_not_json(repo, name):
         hooks(command='cat "${CLAUDE_PLUGIN_ROOT}/README.md"'),
         json.dumps({"hooks": {"SessionStart": [{"hooks": [{"type": "prompt", "command": 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"'}]}]}}),
         json.dumps({"hooks": {"SessionStart": {}}}),
+        json.dumps({"hooks": []}),
+        json.dumps({"hooks": {"SessionStart": ["x", {"hooks": {}}]}}),
+        json.dumps({"hooks": {"SessionStart": [{"matcher": "compact", "hooks": [RULES_HOOK]}]}}),
+        json.dumps({"hooks": {"SessionStart": [{"hooks": [{**RULES_HOOK, "async": True}]}]}}),
         "[]",
     ],
-    ids=["other-event", "other-file", "not-command", "malformed-event", "not-object"],
+    ids=[
+        "other-event",
+        "other-file",
+        "not-command",
+        "malformed-event",
+        "hooks-not-object",
+        "malformed-group",
+        "matcher",
+        "async",
+        "not-object",
+    ],
 )
 @pytest.mark.parametrize("name", PLUGINS)
 def test_rules_hook_does_not_output_rules(repo, name, text):
     write(repo / "plugins" / name / "hooks" / "hooks.json", text)
     assert f"plugins/{name}/hooks/hooks.json" in only_error(repo)
+
+
+@pytest.mark.parametrize("name", PLUGINS)
+def test_rules_hook_in_later_group(repo, name):
+    other = {"type": "command", "command": "true"}
+    text = json.dumps({"hooks": {"SessionStart": [{"hooks": [other]}, {"hooks": [other, RULES_HOOK]}]}})
+    write(repo / "plugins" / name / "hooks" / "hooks.json", text)
+    assert check_plugins.check(repo) == []
+
+
+@pytest.mark.parametrize("file", ["rules.md", "hooks/hooks.json"])
+def test_file_not_utf8(repo, file):
+    path = repo / "plugins" / "craft" / file
+    path.write_bytes("規範".encode("shift_jis"))
+    assert f"plugins/craft/{file}" in only_error(repo)
 
 
 def test_craft_entry_broken_alone(repo):
