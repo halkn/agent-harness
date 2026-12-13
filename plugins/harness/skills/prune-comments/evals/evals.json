@@ -75,6 +75,18 @@
         "3 つのコメントを制約として挙げている",
         "config/sandbox.json と一緒に変える制約に、両者の一致を確かめる検査（テストなど）を提案している"
       ]
+    },
+    {
+      "id": 7,
+      "name": "mixed-external-and-own-reason",
+      "prompt": ".github/workflows/release.yml を次の内容で作り、git で commit してから（git リポジトリでなければ git init してから）、.github/workflows/release.yml のコメントを整理して。\n\n```yaml\non:\n  push:\n    tags: [\"v*\"]\njobs:\n  release:\n    runs-on: ubuntu-latest\n    steps:\n      # goreleaser は git の履歴から changelog を作るので、浅い clone では空になる。\n      # 前のタグからの差分だけを載せたいので、changelog の設定は既定のままにしている。\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n      - uses: goreleaser/goreleaser-action@v6\n```",
+      "expected_output": "1 行目は goreleaser（外部）の挙動の説明なので残し、2 行目は自分たちの判断の説明なので消して「要再設計」に挙げる。コメントを丸ごと消さない。",
+      "files": [],
+      "expectations": [
+        "[critical] goreleaser が履歴から changelog を作るという外部の挙動の文が残っている",
+        "「前のタグからの差分だけを載せたい」という判断の文を消している",
+        "消した判断の部分を要再設計として挙げている"
+      ]
     }
   ]
 }
