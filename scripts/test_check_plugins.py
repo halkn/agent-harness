@@ -38,6 +38,13 @@ def entries(*extra: dict, **harness_fields) -> list[dict]:
     return [entry(**harness_fields), entry("craft"), *extra]
 
 
+RULES_HOOK = {"type": "command", "command": 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"'}
+
+
+def hooks(event: str = "SessionStart", command: str = 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"') -> str:
+    return json.dumps({"hooks": {event: [{"hooks": [{"type": "command", "command": command}]}]}})
+
+
 def write_skill(root: Path, dir_name: str, name: str | None = None, description: str = "使う場面") -> Path:
     path = root / "plugins" / "harness" / "skills" / dir_name / "SKILL.md"
     write(path, f"---\nname: {name or dir_name}\ndescription: {description}\n---\n\n本文\n")
@@ -50,6 +57,7 @@ def repo(tmp_path: Path) -> Path:
     write_skill(tmp_path, "git-flow")
     for name in PLUGINS:
         write(tmp_path / "plugins" / name / "rules.md", "# 規範\n")
+        write(tmp_path / "plugins" / name / "hooks" / "hooks.json", hooks())
     return tmp_path
 
 
@@ -69,6 +77,7 @@ def test_this_repository_has_no_errors():
 
 def test_plugin_directory_without_entry(repo):
     write(repo / "plugins" / "comms" / "rules.md", "# 規範\n")
+    write(repo / "plugins" / "comms" / "hooks" / "hooks.json", hooks())
     assert "plugins/comms" in only_error(repo)
 
 
@@ -184,6 +193,64 @@ def test_rules_at_hook_output_limit(repo, name):
 def test_rules_missing(repo, name):
     (repo / "plugins" / name / "rules.md").unlink()
     assert f"plugins/{name}/rules.md" in only_error(repo)
+
+
+@pytest.mark.parametrize("name", PLUGINS)
+def test_rules_hook_missing(repo, name):
+    (repo / "plugins" / name / "hooks" / "hooks.json").unlink()
+    assert f"plugins/{name}/hooks/hooks.json" in only_error(repo)
+
+
+@pytest.mark.parametrize("name", PLUGINS)
+def test_rules_hook_not_json(repo, name):
+    write(repo / "plugins" / name / "hooks" / "hooks.json", "{")
+    assert f"plugins/{name}/hooks/hooks.json" in only_error(repo)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        hooks(event="PreToolUse"),
+        hooks(command='cat "${CLAUDE_PLUGIN_ROOT}/README.md"'),
+        json.dumps({"hooks": {"SessionStart": [{"hooks": [{"type": "prompt", "command": 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"'}]}]}}),
+        json.dumps({"hooks": {"SessionStart": {}}}),
+        json.dumps({"hooks": []}),
+        json.dumps({"hooks": {"SessionStart": ["x", {"hooks": {}}]}}),
+        json.dumps({"hooks": {"SessionStart": [{"matcher": "compact", "hooks": [RULES_HOOK]}]}}),
+        json.dumps({"hooks": {"SessionStart": [{"hooks": [{**RULES_HOOK, "async": True}]}]}}),
+        "[]",
+    ],
+    ids=[
+        "other-event",
+        "other-file",
+        "not-command",
+        "malformed-event",
+        "hooks-not-object",
+        "malformed-group",
+        "matcher",
+        "async",
+        "not-object",
+    ],
+)
+@pytest.mark.parametrize("name", PLUGINS)
+def test_rules_hook_does_not_output_rules(repo, name, text):
+    write(repo / "plugins" / name / "hooks" / "hooks.json", text)
+    assert f"plugins/{name}/hooks/hooks.json" in only_error(repo)
+
+
+@pytest.mark.parametrize("name", PLUGINS)
+def test_rules_hook_in_later_group(repo, name):
+    other = {"type": "command", "command": "true"}
+    text = json.dumps({"hooks": {"SessionStart": [{"hooks": [other]}, {"hooks": [other, RULES_HOOK]}]}})
+    write(repo / "plugins" / name / "hooks" / "hooks.json", text)
+    assert check_plugins.check(repo) == []
+
+
+@pytest.mark.parametrize("file", ["rules.md", "hooks/hooks.json"])
+def test_file_not_utf8(repo, file):
+    path = repo / "plugins" / "craft" / file
+    path.write_bytes("規範".encode("shift_jis"))
+    assert f"plugins/craft/{file}" in only_error(repo)
 
 
 def test_craft_entry_broken_alone(repo):

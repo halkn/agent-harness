@@ -14,6 +14,10 @@
   description が規則の長さに収まること。claude plugin validate は name とディレクトリ名の食い違いを通す
 - どの plugin も rules.md を持ち、SessionStart hook の出力の上限(10,000 字)以下であること。超えると
   先頭の 2,000 字の preview とファイルのパスに置き換わり、規範の後半が Claude に届かない
+- どの plugin も hooks/hooks.json の SessionStart に、matcher の無いグループで、async でない
+  command hook として RULES_HOOK_COMMAND と完全に一致するコマンドを持つこと。
+  claude plugin validate は skills・agents・commands の無い plugin を検証できず、hooks.json が壊れても
+  rules.md の検査は通るので、規範が届かなくなったことに気付けない
 
 問題があれば stderr に出して終了コード 1 で終わる。
 """
@@ -27,6 +31,7 @@ from pathlib import Path
 import yaml
 
 HOOK_OUTPUT_LIMIT = 10_000
+RULES_HOOK_COMMAND = 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"'
 
 COMPONENT_FIELDS = [
     "commands",
@@ -128,10 +133,39 @@ def check_rules(root: Path, plugin_dir: Path) -> list[str]:
     rel = path.relative_to(root)
     try:
         length = len(path.read_text(encoding="utf-8"))
-    except OSError as e:
+    except (OSError, UnicodeDecodeError) as e:
         return [f"{rel}: 読めない: {e}"]
     if length > HOOK_OUTPUT_LIMIT:
         return [f"{rel}: {length} 字で、hook の出力の上限 {HOOK_OUTPUT_LIMIT} 字を超える"]
+    return []
+
+
+def outputs_rules(hooks_json: object) -> bool:
+    if not isinstance(hooks_json, dict) or not isinstance(hooks_json.get("hooks"), dict):
+        return False
+    groups = hooks_json["hooks"].get("SessionStart")
+    if not isinstance(groups, list):
+        return False
+    return any(
+        isinstance(hook, dict)
+        and hook.get("type") == "command"
+        and hook.get("command") == RULES_HOOK_COMMAND
+        and not hook.get("async")
+        for group in groups
+        if isinstance(group, dict) and "matcher" not in group and isinstance(group.get("hooks"), list)
+        for hook in group["hooks"]
+    )
+
+
+def check_rules_hook(root: Path, plugin_dir: Path) -> list[str]:
+    path = plugin_dir / "hooks" / "hooks.json"
+    rel = path.relative_to(root)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        return [f"{rel}: 読めない: {e}"]
+    if not outputs_rules(data):
+        return [f"{rel}: SessionStart の matcher の無いグループに、{RULES_HOOK_COMMAND} と完全に一致する同期の command hook が無い"]
     return []
 
 
@@ -147,6 +181,7 @@ def check(root: Path) -> list[str]:
         errors += check_skill(path, rel)
     for plugin_dir in sorted(p for p in (root / "plugins").iterdir() if p.is_dir()):
         errors += check_rules(root, plugin_dir)
+        errors += check_rules_hook(root, plugin_dir)
     return errors
 
 
