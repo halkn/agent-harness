@@ -4,6 +4,7 @@
   {"query": "src/order.py のコメントが多すぎるので減らして", "should_trigger": true},
   {"query": "このブランチで足したコメント、残す必要があるものだけにして", "should_trigger": true},
   {"query": "「消さないこと」ってコメントがあるけど、本当に要るか見直して", "should_trigger": true},
+  {"query": "main のまま、リポジトリ全体のコメントを見直して", "should_trigger": true},
   {"query": "README を読みやすく書き直して", "should_trigger": false},
   {"query": "この変更にバグが無いかレビューして", "should_trigger": false},
   {"query": "PR #42 のレビューをして（同僚の PR）", "should_trigger": false},
