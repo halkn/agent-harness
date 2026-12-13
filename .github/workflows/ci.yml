@@ -80,6 +80,10 @@ jobs:
         run: |
           claude=(npx --yes "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}")
           "${claude[@]}" plugin validate --strict .
+          # plugin.json の無いディレクトリでは skills・agents・commands だけを読み、
+          # どれも無いと manifest が無いとしてエラーにする。
           for dir in plugins/*/; do
-            "${claude[@]}" plugin validate --strict "${dir}"
+            if [[ -d "${dir}skills" || -d "${dir}agents" || -d "${dir}commands" ]]; then
+              "${claude[@]}" plugin validate --strict "${dir}"
+            fi
           done

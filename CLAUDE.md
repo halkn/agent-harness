@@ -57,7 +57,7 @@ skill ごとの `skills/<name>/evals/evals.json` は skill-creator の形式で�
 uv run scripts/check-plugins.py
 uv run --no-project --with-requirements scripts/check-plugins.py --with-requirements scripts/test_check_plugins.py pytest scripts
 claude plugin validate --strict .
-for d in plugins/*/; do claude plugin validate --strict "$d"; done
+for d in plugins/*/; do if [[ -d ${d}skills || -d ${d}agents || -d ${d}commands ]]; then claude plugin validate --strict "$d"; fi; done
 rumdl check .
 shuck check .
 shuck format --check .
