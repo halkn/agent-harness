@@ -22,7 +22,7 @@
       "name": "craft",
       "source": "./plugins/craft",
       "strict": false,
-      "description": "Git の操作・外部への送信の境界と、出典の確認・PR 単位の計画だけを短い規範として SessionStart hook で渡す。harness と同時に有効にしない",
+      "description": "Git の操作・外部への送信の境界と、PR 単位の計画だけを短い規範として SessionStart hook で渡す。harness と同時に有効にしない",
       "author": {
         "name": "halkn"
       },
