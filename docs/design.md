@@ -26,7 +26,11 @@ model -->|"結果を渡す"| check
 
 skill はスクリプト・資産・型か、モデルが外しやすい形式や操作（yomiyasu の呼び方、`az repos` の操作、issue の型など）を運ぶときに残す。手順の一般論だけでできた skill はあり・なしを eval で比べ、差が出なければ消す。
 
-pstack の入口（`poteto-mode`）と playbook は作らない。pstack のガイドも目的と完了条件を渡せば playbook の名前は要らないとしている。工程の並べ方は目的と完了条件からモデルが組み立てる。
+craft では、pstack の入口（`poteto-mode`）に倣い、明示起動だけの Mode（`/craft:mode`）を置く。harness は開発の原則（TDD・根本原因・実物での確認など）を常駐規範に入れていたので、通常の会話にも開発の工程が届いていた。craft は常駐規範を境界と計画の短い規範に絞り、開発の原則（`plugins/craft/references/development-principles.md`）と工程の選び方は Mode を起動したときだけ読ませる。
+
+pstack のガイドは、目的と完了条件を渡せば playbook の名前は要らないとしている。Mode もこれを変えない。利用者は目的と完了条件を自然文で渡し、playbook は Mode が選ぶ。利用者に playbook の名前を覚えさせない。Mode は「同じ失敗が2回起きてから足す」の例外として、失敗の記録を待たずに試す。plugin なしと比べて工程の抜けや不要な操作が減らなければ、Mode を外す。
+
+開発の原則は skill の `references/` でなく plugin の直下の `references/` に置く。Mode の本文から `${CLAUDE_PLUGIN_ROOT}` で読め、subagent にもパスを渡すだけで済むためである。
 
 plugin は使うセッション（リポジトリ・人・場面）が違うときに分ける。plugin は中の skill と hook をまとめて有効にする単位で、一緒に入った skill の description はどれも発火の判定に加わるためである。
 
@@ -71,7 +75,7 @@ pstack から取り込む規範は、この基準の例外として、失敗の�
 | 複数の skill をまたぐ流れの順番 | その流れを1つの skill にする |
 | 場面を問わない | `rules.md` に足し、代わりに1つ消すか検査へ移す |
 
-場面ごとの skill が増え、呼び分けや誤った発火が問題になったときに、pstack の `poteto-mode` のような slash 専用の入口を検討する。長時間や無人の作業を始めるときは、pstack の `show-me-your-work` に倣って判断のログを足す。
+長時間や無人の作業を始めるときは、pstack の `show-me-your-work` に倣って判断のログを足す。
 
 skill は pstack の authoring の規則に従って短く書く。決定を変える文だけを残し、理由は誤解される規則にだけ書き、ほかの skill の内容は書き写さずに指す。開発以外の場面（資料の照合、合意の確認など）は pstack に前例が無いので、実際に2回起きた失敗から書く。
 
@@ -99,7 +103,8 @@ pstack は作った作業を別ベンダーのモデルに見直させる。agen
 
 | 採らなかった構成 | 理由 |
 |---|---|
-| pstack の入口と playbook を最初から作る | 場面が少ないうちは並べる仕組みが働かない。目的と完了条件があればモデルが工程を組み立てる |
+| pstack の playbook を一通り作る | 場面が少ないうちは使われない playbook が残る。Mode の初版は機能開発と不具合修正だけにし、ほかは失敗が出てから足す |
+| 開発の原則を常駐規範に置く | 通常の会話にも開発の工程が届く。harness がこの形だった |
 | pstack をそのまま入れる | 既定で subagent を xhigh で多用し、費用の上限に当たりやすい。自分の仕事に無い場面の手順まで抱える |
 | 仕事を抽象的な動詞（調べる・決める・作る…）で分け、型ごとに契約を書く | pstack に無い独自の分類で、型の粒度では反証できる合格条件が書けない |
 | 4ブロック（Premise・Contract・Output・Boundary）を skill の基本形にする | pstack の構造ではなく、理由を書く欄が pstack の「理由は省く」と衝突する |
