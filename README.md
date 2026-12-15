@@ -7,7 +7,7 @@ plugin は 2 つあり、どちらか 1 つを有効にする。設計は [docs/
 | plugin | 入るもの | 状態 |
 |---|---|---|
 | `harness` | 作業の規範（[`plugins/harness/rules.md`](plugins/harness/rules.md)）と、Git・レビュー・引き継ぎ・文書・説明資料の skill。skill の一覧は `ls plugins/harness/skills` で確かめられる | 開発を凍結している。切り戻し先として残す |
-| `craft` | Git の操作・外部への送信の境界と、出典の確認・PR 単位の計画だけの短い規範（[`plugins/craft/rules.md`](plugins/craft/rules.md)） | `harness` の後継として試している |
+| `craft` | Git の操作・外部への送信の境界と、PR 単位の計画だけの短い規範（[`plugins/craft/rules.md`](plugins/craft/rules.md)） | `harness` の後継として試している |
 
 どちらも規範を SessionStart hook でセッションの始めに渡す。両方を有効にすると 2 つの規範が同時に届くので、同時に有効にしない。`craft` には skill が無いので、`harness` から切り替えると、規範と一緒に `harness` の skill（git-flow・self-review など）も使えなくなる。
 
