@@ -17,7 +17,7 @@ plugin 名 `harness`・`craft` とマーケットプレイス名 `halkn` は、�
 ## plugin の作り方の基準
 
 - plugin は `plugins/<name>/.claude-plugin/plugin.json` も `version` も持たず、マーケットプレイスのエントリを `strict: false` にする。コンポーネントは既定の置き場所（`skills/`・`hooks/hooks.json`・`evals/`）に置き、エントリで指定しない。理由は `scripts/check-plugins.py` の冒頭にある
-- 外部の資料を参考にした skill は、その著作権表示を skill の中（`references/LICENSE-*` か `LICENSES/`）に置く。skill の外のファイル（`plugins/craft/references/` など）は、同じディレクトリに `LICENSE-*` を置く
+- 外部の資料を参考にした skill は、その著作権表示を skill の中（`references/LICENSE-*` か `LICENSES/`）に置く。外部の資料を参考にした skill の外のファイル（`plugins/craft/references/` など）は、同じディレクトリに `LICENSE-*` を置く
 
 ## 規範（`plugins/<name>/rules.md`）
 
