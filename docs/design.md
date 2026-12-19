@@ -48,7 +48,7 @@ plugin は使うセッション（リポジトリ・人・場面）が違うと�
 | pstack | harness の置き場所 | craft の置き場所 |
 |---|---|---|
 | 頼み方: 目的、合否を判定できる完了条件、見せてほしい証拠を渡し、手順は書かない | `handoff` の issue の型 | Mode に自然文で渡す |
-| 工程1 理解 | `rules.md`（経緯は commit と PR から答える） | まだ置かない |
+| 工程1 理解 | `rules.md`（経緯は commit と PR から答える） | Mode の始めの Issue とコードの照合、Feature の playbook の 1 |
 | 工程2 設計 | 常駐規範は置かない。目的と完了条件からモデルが組み立てる | 開発の原則（設計の境界・過剰実装の防止）と Feature の playbook |
 | 工程3 作って片付ける | `rules.md`（TDD、コメントの規則）、`prune-comments` | 開発の原則（振る舞いのテスト）と Feature・Bug fix の playbook |
 | 工程4 確かめて出す | `rules.md`（実物で確かめる、PR の単位）、`self-review`、`git-flow` | 開発の原則（再実行できる検証）、`rules.md`（PR の単位） |
