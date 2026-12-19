@@ -1,6 +1,6 @@
 # 実装者への指示として書く基準
 
-issue 本文は、そのままエージェント（Claude Opus 5.5 を想定）への作業指示になる。このファイルの基準は Anthropic の [Prompting Claude Opus 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5)、[Prompting Claude Opus 5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5)、[Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) を issue に当てはめたもの。モデルが変わったら、これらを引き直して見直す。
+issue 本文は、そのままエージェントへの作業指示になる。このファイルの基準は Anthropic の [Prompting Claude Opus 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5)、[Prompting Claude Opus 5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5)、[Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) を issue に当てはめたもの。モデルが変わったら、これらを引き直して見直す。
 
 ## 書くこと
 

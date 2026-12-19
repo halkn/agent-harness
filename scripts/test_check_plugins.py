@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 SCRIPT = Path(__file__).with_name("check-plugins.py")
 REPO = SCRIPT.parent.parent
@@ -272,3 +273,12 @@ def test_exit_code_and_stderr(repo):
     result = run()
     assert result.returncode == 1
     assert "handoff/SKILL.md" in result.stderr
+
+
+@pytest.mark.parametrize("skill", ["craft/skills/mode", "harness/skills/session-retrospective"])
+def test_explicit_invocation_only(skill):
+    directory = REPO / "plugins" / skill
+    frontmatter = yaml.safe_load(check_plugins.read_frontmatter(directory / "SKILL.md"))
+    assert frontmatter["disable-model-invocation"] is True
+    config = yaml.safe_load((directory / "agents/openai.yaml").read_text(encoding="utf-8"))
+    assert config["policy"]["allow_implicit_invocation"] is False

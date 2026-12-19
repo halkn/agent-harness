@@ -12,7 +12,7 @@ try {
 const path = require('path');
 
 // 幅1000はPC、390はスマートフォンを想定。
-// theme は Claude の画面がルート要素に付ける data-theme（null は付けない場合）。
+// theme は 表示側のアプリがルート要素に付ける data-theme（null は付けない場合）。
 const cases = [
   { name: '1000-light', w: 1000, scheme: 'light', theme: null },
   { name: '390-light', w: 390, scheme: 'light', theme: null },

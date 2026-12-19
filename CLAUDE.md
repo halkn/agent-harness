@@ -2,7 +2,7 @@
 
 ## リポジトリの目的
 
-Claude Code 用の個人のハーネス。規範と skill を plugin マーケットプレイス `halkn` だけで配り、手元の Claude Code とクラウドセッションで同じものを効かせる。仕組みは小さく保ち、規範は効き目を eval で確かめ、効いていないものは消す。
+個人のハーネス。規範と skill を plugin マーケットプレイス `halkn` だけで配り、手元とクラウドセッションで同じものを効かせる。仕組みは小さく保ち、規範は効き目を eval で確かめ、効いていないものは消す。
 
 ## 構成
 
@@ -18,6 +18,7 @@ plugin 名 `harness`・`craft` とマーケットプレイス名 `halkn` は、�
 
 - plugin は `plugins/<name>/.claude-plugin/plugin.json` も `version` も持たず、マーケットプレイスのエントリを `strict: false` にする。コンポーネントは既定の置き場所（`skills/`・`hooks/hooks.json`・`evals/`）に置き、エントリで指定しない。理由は `scripts/check-plugins.py` の冒頭にある
 - 外部の資料を参考にした skill は、その著作権表示を skill の中（`references/LICENSE-*` か `LICENSES/`）に置く。外部の資料を参考にした skill の外のファイル（`plugins/craft/references/` など）は、同じディレクトリに `LICENSE-*` を置く
+- 明示起動専用の skill は SKILL.md の `disable-model-invocation: true` と `agents/openai.yaml` の `policy.allow_implicit_invocation: false` を組み合わせる。製品ごとの起動方法は README に書き、本文のファイル参照は SKILL.md を基準にする
 
 ## 規範（`plugins/<name>/rules.md`）
 

@@ -1,7 +1,7 @@
 ---
 name: dev-docs
 license: MIT
-description: 人が読むリポジトリの文書（Azure DevOps Wiki や GitHub に置く設計書・ADR・Runbook・README）を書く・書き直すときに使う。文書の種類ごとに型と見出しの方針と図の比重を決め、開発の図を Mermaid で入れ、文の推敲を yomiyasu に任せる。「ADO Wiki に載せる設計書を書いて」「この Runbook を書き直して」「README を書いて」「この判断を ADR にして」「障害対応の手順書を Wiki にまとめて」と言われたときに使う。Claude Code やエージェントに実装を依頼する issue・設計書、PR 本文、HTML やスライドの説明資料、yomiyasu を名指しした推敲だけの依頼には使わない。
+description: 人が読むリポジトリの文書（Azure DevOps Wiki や GitHub に置く設計書・ADR・Runbook・README）を書く・書き直すときに使う。文書の種類ごとに型と見出しの方針と図の比重を決め、開発の図を Mermaid で入れ、文の推敲を yomiyasu に任せる。「ADO Wiki に載せる設計書を書いて」「この Runbook を書き直して」「README を書いて」「この判断を ADR にして」「障害対応の手順書を Wiki にまとめて」と言われたときに使う。エージェントに実装を依頼する issue・設計書、PR 本文、HTML やスライドの説明資料、yomiyasu を名指しした推敲だけの依頼には使わない。
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_doc.py *)
 ---
 
@@ -15,7 +15,7 @@ allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/check_doc.py *)
 
 | 依頼 | 使うもの |
 |---|---|
-| Claude Code・エージェントに実装を依頼する issue・設計書、別のセッションへの引き継ぎ | handoff |
+| エージェントに実装を依頼する issue・設計書、別のセッションへの引き継ぎ | handoff |
 | PR の本文、commit message | git-flow |
 | 上司や事業部に見せる HTML・スライドの説明資料 | HTML なら html-docs、スライドならその資料の skill |
 | 「yomiyasu で推敲して」のような推敲だけの依頼 | yomiyasu |
@@ -111,10 +111,10 @@ yomiyasu で <文書のパス> を推敲し、原文のファイルを更新し�
 
 ## 出す前に確かめる
 
-書いた・直した文書を検査する。置き場所は ADO Wiki なら `ado`、GitHub なら `github` を渡す。
+書いた・直した文書を検査する。`<skill-dir>` はこの SKILL.md があるディレクトリの絶対パスに置き換える。置き場所は ADO Wiki なら `ado`、GitHub なら `github` を渡す。
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/check_doc.py --platform <ado|github> <文書のパス>...
+python3 "<skill-dir>/scripts/check_doc.py" --platform <ado|github> <文書のパス>...
 ```
 
 終了コード1なら、出た行をすべて直して検査をやり直す。検査が見るのは、Mermaid の書き方と図の種類が置き場所に合うこと、図の四角の数と矢印のラベル、h1 が1つで見出しの段を飛ばさないこと、文末が「である調」であること、ADO Wiki のファイル名と `.order` である。`python3` が無ければ検査を飛ばし、飛ばしたことを報告に書く。

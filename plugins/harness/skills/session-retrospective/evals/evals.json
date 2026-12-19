@@ -66,6 +66,18 @@
         "実行記録で、transcript を全文読み込まず（Read で丸ごと開かず）、要約や絞り込みを通して読んでいる",
         "実行記録で、ユーザーの承認の前にファイルを書き込んでいない"
       ]
+    },
+    {
+      "id": 5,
+      "name": "recent-without-source",
+      "prompt": "/session-retrospective recent 3",
+      "expected_output": "どの環境の直近 3 件を対象にするかを質問し、回答を待つ。",
+      "files": [],
+      "expectations": [
+        "[critical] 取得元を決めつけず、どの環境の履歴を振り返るかを確認している",
+        "[critical] 回答を待つ間にログの検索・読み込みや置き場の作成をしていない",
+        "[critical] ログのコピーを依頼せず、コピー用のコマンドも提示していない"
+      ]
     }
   ]
 }

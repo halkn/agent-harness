@@ -1,7 +1,7 @@
 ---
 name: mode
 license: MIT
-description: 目的・完了条件・止める位置を自然文で受け取り、機能開発か不具合修正の手順を選んで進め、完了条件ごとに確かめた結果を返す。/craft:mode で明示的に起動したときだけ使う。
+description: 目的・完了条件・止める位置を自然文で受け取り、機能開発か不具合修正の手順を選んで進め、完了条件ごとに確かめた結果を返す。
 disable-model-invocation: true
 ---
 
@@ -9,14 +9,14 @@ disable-model-invocation: true
 
 ## 始めに
 
-1. `${CLAUDE_PLUGIN_ROOT}/references/development-principles.md` を読む。
+1. この SKILL.md を基準に [開発の原則](../../references/development-principles.md) を読む。
 2. 依頼を次の 3 つに言い直して返答の冒頭に書く。依頼に無いものは推定せず「指定なし」と書く。
    - 目的
    - 完了条件。それぞれを何で確かめるか（テスト・コマンドの出力・diff）を添える
    - 止める位置。報告・作業ツリー・commit・push・PR のどれか。指定が無ければ、調査の依頼は報告、実装の依頼は作業ツリー
 3. 依頼に合う手順を選び、todo か task のツールに写す（どちらも無ければ返答の中で一覧にして進める）。どれにも当たらなければ、手順を使わず原則だけを当てる。
-   - 機能の追加・変更: `${CLAUDE_SKILL_DIR}/references/feature.md`
-   - 不具合の修正・原因の調査: `${CLAUDE_SKILL_DIR}/references/bug-fix.md`
+   - 機能の追加・変更: [機能開発](references/feature.md)
+   - 不具合の修正・原因の調査: [不具合修正](references/bug-fix.md)
 
 ## 進め方
 
@@ -35,7 +35,7 @@ disable-model-invocation: true
 
 $ARGUMENTS
 
-この節が空なら、利用者の次の発言を依頼として扱う。
+起動時に依頼が無ければ、利用者の次の発言を依頼として扱う。
 
 ---
 
