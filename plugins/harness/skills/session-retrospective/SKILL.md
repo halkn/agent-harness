@@ -2,7 +2,7 @@
 name: session-retrospective
 license: MIT
 description: >
-  Claude Code のセッションを振り返り、同じ手戻りを次のセッションで起こさないための環境の改善
+  今の会話または過去のセッションを振り返り、同じ手戻りを次のセッションで起こさないための環境の改善
   （lint・hook・settings.json・CLAUDE.md・docs・skill・memory）を提案する。
   「振り返りして」「直近のセッションを振り返って」「今日の教訓を残して」
   「CLAUDE.md や settings.json に反映すべきことを探して」「auto モードで止まった原因を調べて」と言われたときに使う。
@@ -20,9 +20,11 @@ allowed-tools: >
 
 ### 1. 一次資料を集める
 
+過去ログの取り込みは Claude Code 形式の JSONL に限る。`recent 3` や「直近のセッションを振り返って」のように取得元が不明なら、どの環境の履歴を対象にするかを質問し、回答を待つ。確認が済むまでログを探さず、置き場の作成やコピーの依頼もしない。未対応の履歴を指定されたら、その旨を伝えて止める。
+
 - 引数なし: 今のセッションを振り返る。会話そのものが一次資料なので、transcript は取り込まない。手順 2 へ進む。
-- transcript のパス: 作業ディレクトリの中にあって読めるなら、コピーせずにそのまま下の `digest.sh` に渡す。読めなければ `recent <N>` と同じくコピーしてもらう。
-- `recent <N>`: 直近 N 件の過去のセッションを振り返る。transcript は `~/.claude/projects/<project>/<session>.jsonl` にあり、作業ディレクトリの外で読めないことが多い。置き場にコピーしてもらう。
+- transcript のパス: 作業ディレクトリの中にあって読めるなら、コピーせずにそのまま下の `digest.sh` に渡す。読めなければ指定されたファイルだけを置き場にコピーしてもらう。
+- `recent <N>`: Claude Code の履歴が対象と確認できたら、`~/.claude/projects/` から直近 N 件を置き場にコピーしてもらう。
 
 置き場は、セッションに scratchpad があっても作業木のルート（`git rev-parse --show-toplevel`）の `.scratch/session-retrospective/<日時>/` にする。下の `digest.sh` は Bash のコマンドに置き場のパスを書いて実行する。sandbox の中で動く Bash のコマンドに作業ディレクトリの外のパス（scratchpad を含む）を書くと、`permissions.blockReadsOutsideWorkingDirectories` を有効にした環境では auto モードでも毎回確認が出る。sandbox の外で動くよう除外したコマンド（`gh` など）に渡す scratchpad の絶対パスは確認にならないが、`digest.sh` は sandbox の中で動くので当てはまらない。環境変数から組んだパスでも同じなので、`$TMPDIR` や `/tmp` にもしない。`.scratch/` はセッションの終わりに消えないので、実行ごとに `<日時>`（`date +%Y%m%d-%H%M%S`）で分け、前の実行で残ったコピーを今回の要約に混ぜない。
 
@@ -46,16 +48,16 @@ echo "dir=$root/.scratch/session-retrospective/$(date +%Y%m%d-%H%M%S)"
 - ignore は `.scratch/.gitignore` の `*` の 1 行で行う。作業木の中のファイルなので、linked worktree でも作業ディレクトリの外（本体のリポジトリの `.git/info/`）に触れない。`*` は `.gitignore` 自身にも一致するので、これも未追跡のファイルとして出ない
 - `.scratch/.gitignore` が既にあれば、上書きせず中身もそのままにする。上の shell が 0 以外で終わったら、コピーを頼まずに止まって報告する。ignore されないまま transcript のコピーを置くと、セッションの中身が commit に混ざり得る
 
-ユーザーに、`!` を付けて次を実行するよう頼む（`<dir>` は置き場の絶対パス、`<N>` は件数に置き換えて示す）。
+`recent <N>` の場合だけ、ユーザーに次を実行するよう頼む（`<dir>` は置き場の絶対パス、`<N>` は件数に置き換えて示す）。
 
 ```bash
 ! mkdir -p <dir> && ls -t ~/.claude/projects/*/*.jsonl | head -<N> | xargs -I{} cp {} <dir>/
 ```
 
-コピーできたら要約を作り、`digest.md` を読む。
+コピーできたら要約を作り、`digest.md` を読む。`<skill-dir>` はこの SKILL.md があるディレクトリの絶対パスに置き換える。
 
 ```bash
-bash ${CLAUDE_SKILL_DIR}/scripts/digest.sh <dir>/*.jsonl > <dir>/digest.md
+bash "<skill-dir>/scripts/digest.sh" <dir>/*.jsonl > <dir>/digest.md
 ```
 
 `digest.md` には、セッションの一覧・Stops（hook・auto mode classifier・permission rule に止められた呼び出しと、ユーザーが拒否・中断した呼び出し）・Tool errors（メッセージごとの回数と例）・ユーザーのプロンプトが入る。`digest.sh` が「レコードが見つからない」で止まったら、transcript の形式が変わっている。そのことを報告して止める（スクリプトを直すのが正しい対処で、その場の jq で補うと次回また同じ組み直しになる）。
@@ -106,8 +108,8 @@ bash ${CLAUDE_SKILL_DIR}/scripts/digest.sh <dir>/*.jsonl > <dir>/digest.md
 教訓ごとに検索の鍵を 2〜3 個（ツール名・エラー文・症状を表す語）決め、次を探す。
 
 - 会話に読み込まれている CLAUDE.md・AGENTS.md
-- 作業ディレクトリの `docs/`・`.claude/settings.json`・hook・lint の設定
-- `~/.claude/skills/*/SKILL.md`（`rg <鍵> ~/.claude/skills`）
+- 作業ディレクトリの `docs/`・エージェントのプロジェクト設定・hook・lint の設定
+- ユーザースコープで利用できる skill の `SKILL.md`
 - 会話の skill 一覧にある plugin の skill（`<plugin>:<skill>` の形）。本文はその plugin のマーケットプレイスのリポジトリで読み、直す先もそこにする
 
 結果を次の 4 つに分ける。
@@ -162,7 +164,7 @@ bash ${CLAUDE_SKILL_DIR}/scripts/digest.sh <dir>/*.jsonl > <dir>/digest.md
 採用されたものだけを書く。
 
 - 作業ディレクトリの中: その場で書き、関係する検査（lint・formatter・テスト）を回す
-- 作業ディレクトリの外（グローバルの CLAUDE.md・別のリポジトリの settings.json など）: 編集しない。そのリポジトリで Claude Code に渡すプロンプトを、教訓・行き先・根拠ごと 1 つのコードブロックで出す。`handoff` skill が使えるなら、行き先を別のリポジトリのセッションとして handoff に書かせる。使えなければ自分で書く
+- 作業ディレクトリの外（グローバルの CLAUDE.md・別のリポジトリの settings.json など）: 編集しない。そのリポジトリでエージェントに渡すプロンプトを、教訓・行き先・根拠ごと 1 つのコードブロックで出す。`handoff` skill が使えるなら、行き先を別のリポジトリのセッションとして handoff に書かせる。使えなければ自分で書く
 
 ### 7. 片付ける
 

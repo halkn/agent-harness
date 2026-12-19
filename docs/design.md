@@ -29,17 +29,17 @@ model -->|"結果を渡す"| check
 
 skill はスクリプト・資産・型か、モデルが外しやすい形式や操作（yomiyasu の呼び方、`az repos` の操作、issue の型など）を運ぶときに残す。手順の一般論だけでできた skill はあり・なしを eval で比べ、差が出なければ消す。
 
-craft では、pstack の入口（`poteto-mode`）に倣い、明示起動だけの Mode（`/craft:mode`）を置く。harness は開発の原則（TDD・根本原因・実物での確認など）を常駐規範に入れていたので、通常の会話にも開発の工程が届いていた。craft では、テストを修正の前に失敗させるといった工程の順序は playbook が持ち、順序に依らない原則だけを `references/` に置く。craft は常駐規範を境界と計画の短い規範に絞り、開発の原則（`plugins/craft/references/development-principles.md`）と工程の選び方は Mode を起動したときだけ読ませる。
+craft では、pstack の入口（`poteto-mode`）に倣い、明示起動だけの Mode を置く。harness は開発の原則（TDD・根本原因・実物での確認など）を常駐規範に入れていたので、通常の会話にも開発の工程が届いていた。craft では、テストを修正の前に失敗させるといった工程の順序は playbook が持ち、順序に依らない原則だけを `references/` に置く。craft は常駐規範を境界と計画の短い規範に絞り、開発の原則（`plugins/craft/references/development-principles.md`）と工程の選び方は Mode を起動したときだけ読ませる。
 
 以前は「目的と完了条件を渡せば、工程はモデルが組み立てる」として playbook を作らなかった。このうち、利用者が playbook の名前を知らなくてよい点は変えない。利用者は目的と完了条件を自然文で渡し、playbook は Mode が選ぶ。変えるのは、工程の順序を playbook で与える点である。機能開発と不具合修正では、目的と完了条件だけでは順序の抜け（再現する前に直す、直す前にテストの失敗を確かめない）を防げないと見ている。これは仮説なので、Mode は「同じ失敗が2回起きてから足す」の例外として、失敗の記録を待たずに試す。plugin なしの場合と、craft を有効にして Mode を起動しない場合の両方と比べ、工程の抜けや不要な操作が減らなければ Mode を外す。
 
-開発の原則は skill の `references/` でなく plugin の直下の `references/` に置く。Mode だけでなく、後で切り出し得る別の skill（設計の判断を受け持つものなど）からも同じファイルを読めるようにするためである。plugin の skill の本文では `${CLAUDE_PLUGIN_ROOT}` が展開されるので、どの skill からも同じパスで指せる。
+開発の原則は skill の `references/` でなく plugin の直下の `references/` に置く。Mode だけでなく、後で切り出し得る別の skill（設計の判断を受け持つものなど）からも同じファイルを読めるようにするためである。各 SKILL.md からの相対パスで指す。
 
 plugin は使うセッション（リポジトリ・人・場面）が違うときに分ける。plugin は中の skill と hook をまとめて有効にする単位で、一緒に入った skill の description はどれも発火の判定に加わるためである。
 
 例外として、作り直しを試すときは、旧版と同じマーケットプレイスに別の名前の plugin として置く。今は旧版の `harness` の開発を凍結し、後継の `craft` を試している。別の plugin にするのは、利用者が設定だけで切り替えと切り戻しをでき、コードの変更を要しないためである。両方を有効にすると規範が 2 つ届くので、同時には有効にしない。切り替えの手順は [README](../README.md) にある。後継が評価に合格したら旧版を退け、plugin を 1 つに戻す。
 
-`rules.md` はモデルへの指示で、権限の制御ではない。push 先・merge・保護設定・外部への送信の境界を規範に書いても、モデルが従うことに頼るだけである。止めなければならない操作は、ホスト側の権限（branch protection・ruleset・トークンの権限）と Claude Code の permission・sandbox で止める。規範はその内側で、依頼の範囲を推定で広げないための既定値として置く。
+`rules.md` はモデルへの指示で、権限の制御ではない。push 先・merge・保護設定・外部への送信の境界を規範に書いても、モデルが従うことに頼るだけである。止めなければならない操作は、ホスト側の権限（branch protection・ruleset・トークンの権限）とエージェントの permission・sandbox で止める。規範はその内側で、依頼の範囲を推定で広げないための既定値として置く。
 
 ## pstack のやり方は頼み方・工程・育て方として取り込む
 
@@ -54,11 +54,11 @@ plugin は使うセッション（リポジトリ・人・場面）が違うと�
 | 工程4 確かめて出す | `rules.md`（実物で確かめる、PR の単位）、`self-review`、`git-flow` | 開発の原則（再実行できる検証）、`rules.md`（PR の単位） |
 | 育て方: 同じ間違いを構造へ移し、効かない文章を消す | `session-retrospective`、規範の eval | 開発の原則（教訓の構造化）、規範の eval |
 
-craft の playbook は Mode の `references/` に置き、Mode の本文から `${CLAUDE_SKILL_DIR}` で読む。`skills/` の直下に置いて `disable-model-invocation` を付けると、利用者が `/` で呼べるコマンドとして見えるためである。
+craft の playbook は Mode の `references/` に置き、Mode の本文から相対パスで読む。`skills/` の直下に置いて `disable-model-invocation` を付けると、利用者が `/` で呼べるコマンドとして見えるためである。
 
 pstack の `architect` は skill に切り出さない。案を選ぶ基準は開発の原則（設計の境界）に、実装の前に案を並べる順序は Feature の playbook に置く。
 
-pstack の `arena`・`interrogate` の他社モデルのパネルと `swarm` の並列実行は取り込まない。Claude だけで動き、費用の上限もあるためである。
+pstack の `arena`・`interrogate` の他社モデルのパネルと `swarm` の並列実行は取り込まない。複数のモデルを前提にせず、費用にも上限を設けているためである。
 
 ## 仕組みは、同じ失敗が2回起きてから足す
 
@@ -88,7 +88,7 @@ skill は pstack の authoring の規則に従って短く書く。決定を変�
 
 ## 確かめる側を分けるのは、間違いの費用が高い作業だけにする
 
-pstack は作った作業を別ベンダーのモデルに見直させる。agent-harness は Claude だけで動くので、分けられるのは別のコンテキストまでである。別のコンテキストの subagent に、作業の会話でなく成果物と合格条件だけを渡す。同じ系統のモデルなので、モデルの癖による見落としは残る。
+pstack は作った作業を別ベンダーのモデルに見直させる。agent-harness ではモデルの切り替えを前提にしない。別のコンテキストの subagent に、作業の会話でなく成果物と合格条件だけを渡す。同じ系統のモデルを使う場合は、モデルの癖による見落としは残る。
 
 分けるのは、取り返しの付かない操作の前と、人の判断を代わりに行う出力（レビュー、要件との照合）だけにする。既定で分けないのは、トークンの費用がほぼ倍になるためである。
 

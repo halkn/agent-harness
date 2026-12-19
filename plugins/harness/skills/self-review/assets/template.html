@@ -455,7 +455,7 @@ table.reqs td.r-met { color: var(--ok); }
   if (!findings.length) document.getElementById('no-findings').hidden = false;
 
   // --- 指示文 ---
-  // Claude に貼り戻す文。普段の指示（「その 2 件を直して」「#3 は Issue に」）の形に寄せる
+  // 会話に貼り戻す文。普段の指示（「その 2 件を直して」「#3 は Issue に」）の形に寄せる
   function buildInstruction() {
     var nums = function (d) {
       return findings.filter(function (f) { return dispositionOf(f) === d; }).map(numOf).join('・');
@@ -514,7 +514,7 @@ table.reqs td.r-met { color: var(--ok); }
     var text = buildInstruction();
     box.value = text;
     box.hidden = false;
-    var done = function () { report(true, 'コピーしました。Claude に貼り付けてください'); };
+    var done = function () { report(true, 'コピーしました。会話に貼り付けてください'); };
     var failed = function () {
       box.focus();
       box.select();

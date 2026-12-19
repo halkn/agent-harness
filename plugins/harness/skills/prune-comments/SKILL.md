@@ -53,10 +53,10 @@ self-review のレビューの 1 工程として呼ばれたときは、範囲�
 
 ### 1. レビュアーを起動する
 
-新しい subagent を1つ起動し、次を渡す。会話の履歴は渡さない。
+新しい subagent を1つ起動し、次を渡す。会話の履歴は渡さない。`<skill-dir>` はこの SKILL.md があるディレクトリの絶対パスに置き換える。
 
 ```text
-${CLAUDE_SKILL_DIR}/references/reviewer.md を読み、その指示に従って次の範囲のコメントを見直してください。
+<skill-dir>/references/reviewer.md を読み、その指示に従って次の範囲のコメントを見直してください。
 範囲: <ファイルの一覧（ファイル全体）、または「`git diff <base>...HEAD` で足した・変えた行」>
 ```
 

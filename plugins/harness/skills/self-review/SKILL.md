@@ -90,7 +90,7 @@ gh api "repos/{owner}/{repo}/pulls/<number>/comments" \
   --jq '.[] | {file: .path, line: (.line // .original_line), author: .user.login, body: .body}'
 ```
 
-取れたコメントは Claude の指摘と同じく手順 3 で仕分け、同じ表に並べる。人間の指摘と Claude の指摘が同じ表に並ぶことが PR モードの主な価値なので、コメントが 0 件でなければ必ず入れる。解決済み（outdated）のコメントは入れない。
+取得したコメントは手順 3 で仕分け、エージェントの指摘と同じ表にすべて入れる。解決済み（outdated）のコメントは除く。
 
 ### 2. 要件と突合する
 
@@ -138,7 +138,7 @@ gh api "repos/{owner}/{repo}/pulls/<number>/comments" \
 
 ### 5. HTML にする（頼まれたときだけ）
 
-ユーザーに頼まれたときだけ、[references/html.md](references/html.md) を読んで HTML を作る。html.md の `<skill-dir>` は、この skill のディレクトリ `${CLAUDE_SKILL_DIR}` に置き換える。頼まれていなければここで終わる。
+ユーザーに頼まれたときだけ、[references/html.md](references/html.md) を読んで HTML を作る。html.md の `<skill-dir>` は、この SKILL.md があるディレクトリの絶対パス に置き換える。頼まれていなければここで終わる。
 
 ### 6. 直す
 
