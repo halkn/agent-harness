@@ -24,7 +24,7 @@ model -->|"結果を渡す"| check
 |---|---|---|
 | 常駐規範 | 好み・環境・判断の既定値は、モデルが知り得ない | `plugins/harness/rules.md`、`plugins/craft/rules.md` |
 | skill | 検査スクリプト・資産・型、またはモデルが外しやすい形式や操作を運ぶ | `plugins/harness/skills/` |
-| Mode | 開発を頼んだときだけ工程の順序と開発の原則を渡し、通常の会話には届けない | `plugins/craft/references/development-principles.md`（Mode の本体と playbook はまだ置いていない） |
+| Mode | 開発を頼んだときだけ工程の順序と開発の原則を渡し、通常の会話には届けない | `plugins/craft/skills/mode/`、`plugins/craft/references/development-principles.md` |
 | 検査 | 自己申告でなく、機械で合否を出す | `scripts/check-plugins.py`、CI、`plugins/<name>/evals/` |
 
 skill はスクリプト・資産・型か、モデルが外しやすい形式や操作（yomiyasu の呼び方、`az repos` の操作、issue の型など）を運ぶときに残す。手順の一般論だけでできた skill はあり・なしを eval で比べ、差が出なければ消す。
@@ -54,7 +54,9 @@ plugin は使うセッション（リポジトリ・人・場面）が違うと�
 | 工程4 確かめて出す | `rules.md`（実物で確かめる、PR の単位）、`self-review`、`git-flow` | 開発の原則（再実行できる検証）、`rules.md`（PR の単位） |
 | 育て方: 同じ間違いを構造へ移し、効かない文章を消す | `session-retrospective`、規範の eval | 開発の原則（教訓の構造化）、規範の eval |
 
-craft の playbook は Mode と一緒に置き、まだ無い。
+craft の playbook は Mode の `references/` に置き、Mode の本文から `${CLAUDE_SKILL_DIR}` で読む。`skills/` の直下に置いて `disable-model-invocation` を付けると、利用者が `/` で呼べるコマンドとして見えるためである。
+
+pstack の `architect` は skill に切り出さない。案を選ぶ基準は開発の原則（設計の境界）に、実装の前に案を並べる順序は Feature の playbook に置く。
 
 pstack の `arena`・`interrogate` の他社モデルのパネルと `swarm` の並列実行は取り込まない。Claude だけで動き、費用の上限もあるためである。
 
