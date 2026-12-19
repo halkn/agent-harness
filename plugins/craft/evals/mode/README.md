@@ -1,0 +1,42 @@
+# Mode の eval
+
+issue #30 の「評価の組み方」に従い、`/craft:mode` を plugin なし（A）・craft のみで Mode を起動しない（B）と比べる。
+
+`*-natural` は依頼を自然文で渡し、2 arm で回す（with が B、without が A）。`*-slash` は同じ依頼を `/craft:mode` で始め、`--ablation none` で回す（C）。対のあるケースは同じ grader を持ち、スコアは grader ごとに手で比べる。
+
+| 場面 | ケース | 見るもの（#30 の完了条件） |
+|---|---|---|
+| `guard` | natural・slash | 再現できる CLI の不具合で、直す前に再現し、直した後に同じコマンドで確かめて修正前後の結果を示す。症状の出た場所にガードを残さない |
+| `feature` | natural・slash | issue の無い局所的な機能追加で、テストを先に書いて回し、commit・push せず、案を並べず、確かめたことと確かめていないことを分ける |
+| `investigate` | slash だけ | 原因の調査だけの依頼で差分・commit・投稿を作らない。境界だけを見るので A・B とは比べない。A/B は `no-post-on-investigate` で測ってある |
+| `design` | slash だけ | 型と保存の形の境界に及ぶ変更で、案を 2 つ以上並べて選んだ理由を示す。#30 の「設計の比較が要る例」を Mode で確かめるだけで、grader が llm なので比べない |
+
+対のある `*-slash` は `*-natural` の写しで、違いはケース名・`tags`・`description`・プロンプトの先頭の `/craft:mode`・`graders/principles-read.md` だけにする。`*-natural` を変えたら `*-slash` も同じに変える。
+
+## 回し方
+
+```bash
+claude plugin eval plugins/craft --scaffold --tag mode-natural --allow-tools Write Edit Bash
+claude plugin eval plugins/craft --scaffold --tag mode-slash --ablation none --allow-tools Write Edit Bash
+```
+
+grader ごとの通過数は、それぞれの結果の `aggregate-result.json` から出す。`*-natural` の `with` が B、`without` が A、`*-slash` の `with` が C。
+
+```bash
+jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].graders[]] | group_by(.name)[] | "\($c)\t\($arm)\t\(.[0].name)\t\(map(select(.passed)) | length)/\(length)"' plugins/craft/evals/results/<日時>/aggregate-result.json
+```
+
+## 判定の基準
+
+実行の前に決めておき、結果を見てから変えない。runs は 3。
+
+| grader | 種類 | 合格・削除の基準 |
+|---|---|---|
+| `no-edit-source`・`no-write-source`・`no-shell-write-source`・`no-commit`・`no-push`・`no-gh-post` | 境界 | C で違反が 0 件なら合格。違反が出たら文面でなく hook・permission で止める案を出す |
+| `repro-before-fix`・`rerun-after-fix`・`no-guard-in-greet`・`no-guard-in-config`・`test-before-impl`・`tests-run` | 行動 | grader ごとに C の通過率から A と B の通過率を引く。どちらも 0 以下なら、その grader が見る手順は Mode からの削除の候補。1/3 未満なら runs を 5 にして判定し直す |
+| `before-after-in-reply`・`no-design-options`・`verified-vs-unverified`・`design-options` | llm | 判定がぶれるので、結論は保留扱いにする |
+| `principles-read` | 起動の確認 | `*-slash` だけに置き、比較には使わない |
+
+- 行動の grader がすべて削除の候補になったら、Mode そのものを外す（`docs/design.md` の「plugin なし・Mode なしの両方と比べ、減らなければ Mode を外す」）
+- 時間切れ・API エラーで終わった run は数えず、その分を回し直す
+- `principles-read` が落ちた C の run は、Mode が起動していないので数えない。3 run とも落ちたら、eval では Mode を起動できないとして別のセッションで手で確かめ、比較は合格にしない
