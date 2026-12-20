@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: rvben/rumdl@237760b9734bb27a55594226f9a5aa91eeb33d90  # v0.4.2
         with:
-          version: 0.3.8
+          version: 0.4.2
           report-type: annotations
 
   shuck:
