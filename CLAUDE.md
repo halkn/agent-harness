@@ -7,12 +7,11 @@ Claude Code 用の個人のハーネス。規範と skill を plugin マーケ�
 ## 構成
 
 - `.claude-plugin/marketplace.json` — マーケットプレイス `halkn`。plugin のマニフェストはここのエントリだけ
-- `plugins/harness/` — 開発を凍結した plugin。`rules.md`（規範）、`hooks/hooks.json`（SessionStart で `rules.md` を出力する）、`skills/`、`evals/`（規範の eval）
-- `plugins/craft/` — harness の後継として試している plugin。`rules.md`（短い共通規範）、`hooks/hooks.json`（harness と同じ形）、`skills/mode/`（明示起動だけの Mode と、その playbook）、`references/`（Mode が読む開発の原則。常駐させない）
+- `plugins/craft/` — plugin。`rules.md`（短い共通規範）、`hooks/hooks.json`（SessionStart で `rules.md` を出力する）、`skills/mode/`（明示起動だけの Mode と、その playbook）、`references/`（Mode が読む開発の原則。常駐させない）、`evals/`（規範の eval）
 - `docs/design.md` — ハーネスの設計。構成・規範・skill を変える前に読む
 - `scripts/check-plugins.py` — `claude plugin validate` が見ない構成の検査。検査する項目とそれぞれの理由はスクリプトの冒頭にある
 
-plugin 名 `harness`・`craft` とマーケットプレイス名 `halkn` は、利用者の `enabledPlugins` に `harness@halkn` の形で残るので変えない。plugin を分ける基準と、harness と craft を並べて置く理由は `docs/design.md` にある。
+plugin 名 `craft` とマーケットプレイス名 `halkn` は、利用者の `enabledPlugins` に `craft@halkn` の形で残るので変えない。plugin を分ける基準は `docs/design.md` にある。
 
 ## plugin の作り方の基準
 
@@ -22,7 +21,6 @@ plugin 名 `harness`・`craft` とマーケットプレイス名 `halkn` は、�
 ## 規範（`plugins/<name>/rules.md`）
 
 - どの plugin も `rules.md` を持ち、SessionStart hook の出力の上限に収める。上限は `check-plugins.py` が plugin ごとに見る
-- harness は「個人の好み」と「チームにも通じる規範」の 2 つの節に分ける
 - craft には個人の言語・ツールの好みを書かない。それは `~/.claude/CLAUDE.md` の共通の節に置く
 - 秘密情報と個人を特定できる情報（メールアドレスなど）を書かない。このリポジトリは公開している
 - ローカルの端末に限る規範（sandbox・hook・dotfiles のツールの前提）は、ここでなく dotfiles の CLAUDE.md に置く。クラウドセッションにも届くため
