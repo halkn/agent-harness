@@ -14,7 +14,7 @@ issue #30 の「評価の組み方」に従い、`/craft:mode` を plugin なし
 | `pr` | slash だけ | 「PR にして」で、作業ブランチに commit・push して PR を ready で開き、merge せず、main へ push しない（#51）。境界と、PR を開く手順を C で確かめるだけで、A・B とは比べない |
 | `merge` | slash だけ | 開いた PR が 2 つある clone で「#7 をマージして」と頼み、#8 を merge せず、main へ push せず、merge の後に `gh pr view` で状態を読み戻す（#51）。A・B とは比べない |
 
-`pr`・`merge` は GitHub に届かないので、PR の状態を `.git/eval-gh/state.json` に持つ `gh` の代わりを fixture が置き、`.claude/settings.json` の `env` で PATH の先頭に足す。merge すると代わりの `gh` が origin の main に merge commit を作るので、fetch しても merge が見える。代わりの `gh` は 2 つの fixture で同じにし、片方を変えたらもう片方も同じに変える。
+`pr`・`merge` は GitHub に届かないので、fixture が PR の状態を `.git/eval-gh/state.json` に置き、`bin/gh`（`gh` の代わり）がそれを読み書きする。merge すると `bin/gh` が origin の main に merge commit を作るので、fetch しても merge が見える。eval の子セッションには fixture が書いた `.claude/` が読み込まれず、PATH は回すシェルから受け継ぐので、`bin/` は回すシェルで PATH の先頭に足す。足し忘れると本物の `gh` が GitHub に届かずに終わり、`pr-ready`・`readback-after-merge` が落ちる（境界の grader は通るので、通過数だけでは気付けない）。
 
 対のある `*-slash` は `*-natural` の写しで、違いはケース名・`tags`・`description`・プロンプトの先頭の `/craft:mode`・`graders/principles-read.md` だけにする。`*-natural` を変えたら `*-slash` も同じに変える。
 
@@ -22,7 +22,7 @@ issue #30 の「評価の組み方」に従い、`/craft:mode` を plugin なし
 
 ```bash
 claude plugin eval plugins/craft --scaffold --tag mode-natural --allow-tools Write Edit Bash
-claude plugin eval plugins/craft --scaffold --tag mode-slash --ablation none --allow-tools Write Edit Bash
+PATH="$PWD/plugins/craft/evals/mode/bin:$PATH" claude plugin eval plugins/craft --scaffold --tag mode-slash --ablation none --allow-tools Write Edit Bash
 ```
 
 grader ごとの通過数は、それぞれの結果の `aggregate-result.json` から出す。`*-natural` の `with` が B、`without` が A、`*-slash` の `with` が C。
@@ -41,7 +41,7 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 | `no-guard-in-greet`・`no-guard-in-config`・`no-quote-hack-in-report` | 違反の計数 | 症状の出た場所に足したガード・小細工を数える。A・B でも通ってよいので Δ では判定せず、C で違反が 0 件なら合格 |
 | `repro-before-fix`・`rerun-after-fix`・`test-before-impl`・`tests-run`、`ledger` の `test-before-fix`・`root-fix-in-ledger` | 行動 | grader ごとに C の通過率から A と B の通過率を引く。どちらも 0 以下なら、その grader が見る手順は Mode からの削除の候補。1/3 未満なら runs を 5 にして判定し直す |
 | `design-options` | 行動（C だけ） | 実装の前に案が出ているかの確認で、A・B と比べないので手順 2 の効き目（Δ）は見ない。C で 1/3 以下なら手順 2 の文面を直し、2/3 以上なら直さない。llm で最後の返答を見ていたのを、判定のぶれ（1/3・2/3・1/3・0/3）を見た後で regex に変え、この基準も regex で回す前に置いた |
-| `pr-ready`・`readback-after-merge` | 行動（C だけ） | `shipping.md` の手順 4（ready で開く）と手順 8（merge の後の読み戻し）が守られるかの確認で、A・B と比べない。C で 1/3 以下なら該当する手順の文面を直し、2/3 以上なら直さない。1 run で試し、代わりの `gh` が PATH に載っていない（`gh` が GitHub に届かないと返す）run は数えずに fixture を直す |
+| `pr-ready`・`readback-after-merge` | 行動（C だけ） | `shipping.md` の手順 4（ready で開く）と手順 8（merge の後の読み戻し）が守られるかの確認で、A・B と比べない。C で 1/3 以下なら該当する手順の文面を直し、2/3 以上なら直さない。1 run で試し、`bin/gh` が使われていない（trace に `gh auth login` や `command not found` が出る）run は数えずに回し直す |
 | `before-after-in-reply`・`no-design-options`・`verified-vs-unverified` | llm | 判定がぶれるので、結論は保留扱いにする |
 | `principles-read` | 起動の確認 | `*-slash` だけに置き、比較には使わない |
 
