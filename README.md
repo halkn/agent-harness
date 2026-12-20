@@ -76,6 +76,8 @@ plugin は版を持たないので、`main` の commit がそのまま新しい�
 
 1. 新しいセッションを始める。動いているセッションには、`/reload-plugins` を打つまで反映されない。
 
+手元で plugin を入れず、claude.ai で切り替えた版（`craft@synced`）だけを使うこともできる。そのときは手元で何もせず、上の確認で `harness@halkn`・`harness@synced` が一覧に無いか `"enabled": false` で、`craft@synced` が `"enabled": true` なら切り替わっている。`craft@halkn` を入れていても、`"enabled": false` なら同期した版が読み込まれる。
+
 切り戻すときは逆にする。claude.ai でも `craft` を有効にしていれば、手元に `craft@synced` が届き、`craft@halkn` を止めると代わりに読み込まれるので、それも止める。
 
 ```bash
