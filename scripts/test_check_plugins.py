@@ -27,15 +27,15 @@ def write_marketplace(root: Path, plugins: list) -> None:
     write(root / ".claude-plugin" / "marketplace.json", json.dumps({"name": "m", "plugins": plugins}))
 
 
-PLUGINS = ["harness", "craft"]
+PLUGINS = ["base", "craft"]
 
 
-def entry(name: str = "harness", **fields) -> dict:
+def entry(name: str = "base", **fields) -> dict:
     return {"name": name, "source": f"./plugins/{name}", "strict": False, **fields}
 
 
-def entries(*extra: dict, **harness_fields) -> list[dict]:
-    return [entry(**harness_fields), entry("craft"), *extra]
+def entries(*extra: dict, **base_fields) -> list[dict]:
+    return [entry(**base_fields), entry("craft"), *extra]
 
 
 RULES_HOOK = {"type": "command", "command": 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"'}
@@ -46,7 +46,7 @@ def hooks(event: str = "SessionStart", command: str = 'cat "${CLAUDE_PLUGIN_ROOT
 
 
 def write_skill(root: Path, dir_name: str, name: str | None = None, description: str = "使う場面") -> Path:
-    path = root / "plugins" / "harness" / "skills" / dir_name / "SKILL.md"
+    path = root / "plugins" / "base" / "skills" / dir_name / "SKILL.md"
     write(path, f"---\nname: {name or dir_name}\ndescription: {description}\n---\n\n本文\n")
     return path
 
@@ -98,7 +98,7 @@ def test_source_not_matching_directory(repo):
 
 @pytest.mark.parametrize("fields", [{}, {"strict": True}], ids=["omitted", "true"])
 def test_strict_not_false(repo, fields):
-    plugin = {"name": "harness", "source": "./plugins/harness", **fields}
+    plugin = {"name": "base", "source": "./plugins/base", **fields}
     write_marketplace(repo, [plugin, entry("craft")])
     assert "strict" in only_error(repo)
 
@@ -115,7 +115,7 @@ def test_entry_with_component_field(repo, field):
 
 
 def test_plugin_json_present(repo):
-    write(repo / "plugins" / "harness" / ".claude-plugin" / "plugin.json", "{}")
+    write(repo / "plugins" / "base" / ".claude-plugin" / "plugin.json", "{}")
     assert "plugin.json" in only_error(repo)
 
 
@@ -125,7 +125,7 @@ def test_marketplace_json_unreadable(repo):
 
 
 def test_skill_directory_without_skill_md(repo):
-    (repo / "plugins" / "harness" / "skills" / "handoff").mkdir()
+    (repo / "plugins" / "base" / "skills" / "handoff").mkdir()
     assert "handoff/SKILL.md" in only_error(repo)
 
 
@@ -136,17 +136,17 @@ def test_skill_md_in_wrong_case(repo):
 
 
 def test_skill_without_frontmatter(repo):
-    write(repo / "plugins" / "harness" / "skills" / "handoff" / "SKILL.md", "# handoff\n")
+    write(repo / "plugins" / "base" / "skills" / "handoff" / "SKILL.md", "# handoff\n")
     assert "frontmatter" in only_error(repo)
 
 
 def test_skill_frontmatter_not_yaml(repo):
-    write(repo / "plugins" / "harness" / "skills" / "handoff" / "SKILL.md", "---\nname: [\n---\n")
+    write(repo / "plugins" / "base" / "skills" / "handoff" / "SKILL.md", "---\nname: [\n---\n")
     assert "YAML" in only_error(repo)
 
 
 def test_skill_without_name(repo):
-    write(repo / "plugins" / "harness" / "skills" / "handoff" / "SKILL.md", "---\ndescription: d\n---\n")
+    write(repo / "plugins" / "base" / "skills" / "handoff" / "SKILL.md", "---\ndescription: d\n---\n")
     assert "name" in only_error(repo)
 
 

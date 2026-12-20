@@ -7,7 +7,7 @@ Claude Code 用の個人のハーネス。規範と skill を plugin マーケ�
 ## 構成
 
 - `.claude-plugin/marketplace.json` — マーケットプレイス `halkn`。plugin のマニフェストはここのエントリだけ
-- `plugins/craft/` — plugin。`rules.md`（短い共通規範）、`hooks/hooks.json`（SessionStart で `rules.md` を出力する）、`skills/mode/`（明示起動だけの Mode と、その playbook）、`references/`（Mode が読む開発の原則。常駐させない）、`evals/`（規範の eval）
+- `plugins/craft/` — 唯一の plugin。`rules.md`（短い共通規範）、`hooks/hooks.json`（SessionStart で `rules.md` を出力する）、`skills/mode/`（明示起動だけの Mode と、その playbook）、`references/`（Mode が読む開発の原則。常駐させない）、`evals/`（規範の eval）
 - `docs/design.md` — ハーネスの設計。構成・規範・skill を変える前に読む
 - `scripts/check-plugins.py` — `claude plugin validate` が見ない構成の検査。検査する項目とそれぞれの理由はスクリプトの冒頭にある
 
@@ -42,7 +42,7 @@ claude plugin eval plugins/<name> --scaffold --allow-tools Write Edit Bash "Bash
 - 行動の規範の grader は Δ を薄めないように選ぶ。両方の arm で通る grader（ファイルができたことなど）は入れない。境界と非劣化の grader は違反を数えるので、両方の arm で通ってよい
 - `llm` grader で採点するケースは判定がぶれるので、結論は保留扱いにする
 
-skill ごとの `skills/<name>/evals/evals.json` は skill-creator の形式で、`skill-creator:skill-creator` で回す。`claude plugin eval` はこれを読まない。
+skill が `skills/<name>/evals/evals.json` を持つときは skill-creator の形式で置き、`skill-creator:skill-creator` で回す。`claude plugin eval` はこれを読まない。
 
 ## CI
 

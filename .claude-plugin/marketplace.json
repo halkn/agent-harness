@@ -1,6 +1,6 @@
 {
   "name": "halkn",
-  "description": "Claude Code 用の個人のハーネス。Git の操作・外部への送信の境界と PR 単位の計画だけの短い規範と、明示起動の開発の Mode（craft）",
+  "description": "Claude Code 用の個人のハーネス",
   "owner": {
     "name": "halkn",
     "url": "https://github.com/halkn"

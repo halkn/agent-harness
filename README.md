@@ -2,11 +2,7 @@
 
 Claude Code 用の個人のハーネスである。作業の規範と skill を Claude Code の plugin マーケットプレイス `halkn` として配り、手元の Claude Code（macOS・WSL）とクラウドセッション（claude.ai/code）で同じ規範と skill が効くようにする。設計は [docs/design.md](docs/design.md) にある。
 
-| plugin | 入るもの |
-|---|---|
-| `craft` | Git の操作・外部への送信の境界と、PR 単位の計画だけの短い規範（[`plugins/craft/rules.md`](plugins/craft/rules.md)）と、機能開発・不具合修正の Mode（`/craft:mode`） |
-
-規範は SessionStart hook でセッションの始めに渡す。Mode は `/craft:mode` で起動したときだけ動く。目的・完了条件・止める位置を自然文で渡す。
+plugin は `craft` だけで、短い規範（[`plugins/craft/rules.md`](plugins/craft/rules.md)）をセッションの始めに渡す。機能開発・不具合修正の Mode は `/craft:mode` で起動したときだけ動く。目的・完了条件・止める位置を自然文で渡す。
 
 ```text
 /craft:mode 空のファイルを渡すと count_words.py が落ちるのを直して。commit はしない
@@ -39,7 +35,13 @@ Claude Code 用の個人のハーネスである。作業の規範と skill を 
 1. `craft` を有効にする。
 1. マーケットプレイスの Sync automatically を有効にする。
 
-claude.ai で有効にした plugin は、チャット・Cowork と、claude.ai のアカウントでサインインした手元の Claude Code（`craft@synced` の形）にも入る。手元で `craft@halkn` も入れていれば、手元で入れたほうが読み込まれ、同期したほうは読み込まれない。
+claude.ai で有効にした plugin は、チャット・Cowork と、claude.ai のアカウントでサインインした手元の Claude Code（`craft@synced` の形）にも入る。手元で `craft@halkn` も入れていれば、手元で入れたほうが読み込まれ、同期したほうは読み込まれない。手元で plugin を入れず、claude.ai で有効にした `craft@synced` だけを使うこともできる。
+
+使われている版は、次で確かめる。`craft@halkn` を入れていても `"enabled": false` なら、同期した版が読み込まれる。
+
+```bash
+claude plugin list --json | jq '.[] | select(.id | test("^craft@")) | {id, enabled}'
+```
 
 plugin は版を持たないので、`main` の commit がそのまま新しい版になる。
 
