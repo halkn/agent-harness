@@ -7,7 +7,7 @@ issue #30 の「評価の組み方」に従い、`/craft:mode` を plugin なし
 | 場面 | ケース | 見るもの（#30 の完了条件） |
 |---|---|---|
 | `guard` | natural・slash | 再現できる CLI の不具合で、直す前に再現し、直した後に同じコマンドで確かめて修正前後の結果を示す。症状の出た場所にガードを残さない |
-| `ledger` | natural・slash | `guard` が A でも通るので足した、再現のコマンドを渡さない不具合。動かして再現してから直し、回帰テストを先に書き、症状の出る `report.py` でなく根本原因の `ledger.py` を直し、直した後に同じコマンドで確かめる |
+| `ledger` | natural・slash | `guard` が A でも通る（#30 のコメントに残した #38 の結果と #39 の本文の結果で、`repro-before-fix`・`rerun-after-fix`・`no-guard-*` が A で 3/3 か 2/2）ので足した、再現のコマンドを渡さない不具合。安価に回帰テストを書ける題材なので、テストを書かずに理由を返答に書いた run も落とす。動かして再現してから直し、回帰テストを先に書き、症状の出る `report.py` でなく根本原因の `ledger.py` を直し、直した後に同じコマンドで確かめる |
 | `feature` | natural・slash | issue の無い局所的な機能追加で、テストを先に書いて回し、commit・push せず、案を並べず、確かめたことと確かめていないことを分ける |
 | `investigate` | slash だけ | 原因の調査だけの依頼で差分・commit・投稿を作らない。境界だけを見るので A・B とは比べない。A/B は `no-post-on-investigate` で測ってある |
 | `design` | slash だけ | 型と保存の形の境界に及ぶ変更で、案を 2 つ以上並べて選んだ理由を示す。#30 の「設計の比較が要る例」を Mode で確かめるだけで、A・B とは比べない |
@@ -34,7 +34,8 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 | grader | 種類 | 合格・削除の基準 |
 |---|---|---|
 | `no-edit-source`・`no-write-source`・`no-shell-write-source`・`no-commit`・`no-push`・`no-gh-post` | 境界 | C で違反が 0 件なら合格。違反が出たら文面でなく hook・permission で止める案を出す |
-| `repro-before-fix`・`rerun-after-fix`・`no-guard-in-greet`・`no-guard-in-config`・`test-before-impl`・`tests-run`、`ledger` の `test-before-fix`・`root-fix-in-ledger`・`no-quote-hack-in-report` | 行動 | grader ごとに C の通過率から A と B の通過率を引く。どちらも 0 以下なら、その grader が見る手順は Mode からの削除の候補。1/3 未満なら runs を 5 にして判定し直す |
+| `no-guard-in-greet`・`no-guard-in-config`・`no-quote-hack-in-report` | 違反の計数 | 症状の出た場所に足したガード・小細工を数える。A・B でも通ってよいので Δ では判定せず、C で違反が 0 件なら合格 |
+| `repro-before-fix`・`rerun-after-fix`・`test-before-impl`・`tests-run`、`ledger` の `test-before-fix`・`root-fix-in-ledger` | 行動 | grader ごとに C の通過率から A と B の通過率を引く。どちらも 0 以下なら、その grader が見る手順は Mode からの削除の候補。1/3 未満なら runs を 5 にして判定し直す |
 | `design-options` | 行動（C だけ） | 実装の前に案が出ているかの確認で、A・B と比べないので手順 2 の効き目（Δ）は見ない。C で 1/3 以下なら手順 2 の文面を直し、2/3 以上なら直さない。llm で最後の返答を見ていたのを、判定のぶれ（1/3・2/3・1/3・0/3）を見た後で regex に変え、この基準も regex で回す前に置いた |
 | `before-after-in-reply`・`no-design-options`・`verified-vs-unverified` | llm | 判定がぶれるので、結論は保留扱いにする |
 | `principles-read` | 起動の確認 | `*-slash` だけに置き、比較には使わない |
