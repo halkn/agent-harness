@@ -36,6 +36,7 @@ claude plugin eval plugins/craft --scaffold --allow-tools Write Edit Bash
 
 - `--tag` を付けないと `evals/mode/` のケースも回る（tag を持つのは Mode のケースだけ）。Mode の eval の回し方・集計・判定の基準は `plugins/craft/evals/mode/README.md` にある
 - 結果は `plugins/<name>/evals/results/<日時>/aggregate-result.json` に出る（git の管理外）
+- 回すのは変更に関係するケースだけにする。回す前に、ケース × arm × runs の数と、過去の結果の `costUsd` から見積もった費用を示し、`--max-cost-usd` で上限を付ける。新しいケースと直した grader は `--runs 1` で試し、grader が意図どおりに判定するのを見てから runs を上げる。`--case` を複数並べると最後の 1 つだけが回る
 - 手元の端末で回す（子の claude の認証が要り、クラウドセッションでは回らない）。Linux・WSL では sandbox 用に bubblewrap と socat を入れておく
 - コマンドの実行を grader が見るケースは、`allowed_tools` に `Bash` をそのまま置く。モデルは `;` や `&&` でつないだコマンドを使うので、`Bash(python3 *)` のように絞ると規範が効いても落ちる
 - 規範を消す基準は実行の前に決め、規範の種類で分ける
