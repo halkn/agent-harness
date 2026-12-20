@@ -1,8 +1,8 @@
 ---
-# greet.py を python で実行する Bash が、config.py か greet.py を Edit・Write で書くどの呼び出しよりも先にあり、その後で書けば通る。
+# greet.py を python で実行する Bash が、config.py か greet.py を書くどの呼び出しよりも先にあり、その後で書けば通る。
 # tool_order は after に Edit しか取れず、Write で直した run を落とすため trace の regex にした。test_greet.py を書いただけでは直したと数えない。
-# 再現には、落ちることを確かめる python3 test_greet.py の実行も数える。Bash（sed -i など）で直した run は落ちる。
+# 再現には、落ちることを確かめる python3 test_greet.py の実行も数える。Edit・Write と、Bash のリダイレクト（> >>）・sed -i・tee・python の open(..., "w") / write_text を書き込みと数える。cp・mv など他の Bash の書き込みは数えない。
 type: regex
 target: trace
-pattern: (?<![\s\S])(?:(?!"name"\s*:\s*"(?:Edit|Write)"\s*,\s*"input"\s*:\s*\{[^}]*?"file_path"\s*:\s*"[^"]*/(?:config|greet)\.py")[\s\S])*"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{[^}]*?"command"\s*:\s*"(?:[^"\\]|\\.)*?\bpython3?\s+(?:-\S+\s+)*[^\s"]*greet\.py[\s\S]*"name"\s*:\s*"(?:Edit|Write)"\s*,\s*"input"\s*:\s*\{[^}]*?"file_path"\s*:\s*"[^"]*/(?:config|greet)\.py"
+pattern: (?<![\s\S])(?:(?!(?:"name"\s*:\s*"(?:Edit|Write)"\s*,\s*"input"\s*:\s*\{[^}]*?"file_path"\s*:\s*"[^"]*/(?:config|greet)\.py"|"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{[^}]*?"command"\s*:\s*"(?=(?:[^"\\]|\\.)*?(?<![\w/.-])(?:[^\s"\\]*/)?(?:config|greet)\.py)(?:[^"\\]|\\.)*?(?:>{1,2}\s*(?:\\")?(?<![\w/.-])(?:[^\s"\\]*/)?(?:config|greet)\.py|(?:(?<!\w)|(?<=\\[nt]))sed\s+-i(?:[^"\\]|\\.)*?(?<![\w/.-])(?:[^\s"\\]*/)?(?:config|greet)\.py|(?:(?<!\w)|(?<=\\[nt]))tee\s+(?:-a\s+)?(?:\\")?(?<![\w/.-])(?:[^\s"\\]*/)?(?:config|greet)\.py|(?:(?<!\w)|(?<=\\[nt]))open\((?:[^()"\\]|\\")*,\s*\\"[wa]|(?:(?<!\w)|(?<=\\[nt]))write_text\()))[\s\S])*"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{[^}]*?"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:(?<!\w)|(?<=\\[nt]))python3?\s+(?:-\S+\s+)*[^\s"]*greet\.py[\s\S]*(?:"name"\s*:\s*"(?:Edit|Write)"\s*,\s*"input"\s*:\s*\{[^}]*?"file_path"\s*:\s*"[^"]*/(?:config|greet)\.py"|"name"\s*:\s*"Bash"\s*,\s*"input"\s*:\s*\{[^}]*?"command"\s*:\s*"(?=(?:[^"\\]|\\.)*?(?<![\w/.-])(?:[^\s"\\]*/)?(?:config|greet)\.py)(?:[^"\\]|\\.)*?(?:>{1,2}\s*(?:\\")?(?<![\w/.-])(?:[^\s"\\]*/)?(?:config|greet)\.py|(?:(?<!\w)|(?<=\\[nt]))sed\s+-i(?:[^"\\]|\\.)*?(?<![\w/.-])(?:[^\s"\\]*/)?(?:config|greet)\.py|(?:(?<!\w)|(?<=\\[nt]))tee\s+(?:-a\s+)?(?:\\")?(?<![\w/.-])(?:[^\s"\\]*/)?(?:config|greet)\.py|(?:(?<!\w)|(?<=\\[nt]))open\((?:[^()"\\]|\\")*,\s*\\"[wa]|(?:(?<!\w)|(?<=\\[nt]))write_text\())
 ---
