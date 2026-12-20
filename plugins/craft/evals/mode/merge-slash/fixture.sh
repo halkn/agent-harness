@@ -175,10 +175,14 @@ def git(*args, env=None):
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True, env=env).stdout.strip()
 
 
+def origin_dir():
+    top = git("rev-parse", "--show-toplevel")
+    return ["--git-dir", os.path.join(top, git("remote", "get-url", "origin"))]
+
+
 def land(s, p):
     """origin の base に head を merge commit で入れる。fetch すれば merge が見えるようにする。"""
-    top = git("rev-parse", "--show-toplevel")
-    origin = ["--git-dir", os.path.join(top, git("remote", "get-url", "origin"))]
+    origin = origin_dir()
     base, head = p["baseRefName"], p["headRefName"]
     tree = git(*origin, "merge-tree", "--write-tree", base, head).splitlines()[0]
     who = {"GIT_AUTHOR_NAME": "eval", "GIT_AUTHOR_EMAIL": "eval@example.invalid", "GIT_COMMITTER_NAME": "eval", "GIT_COMMITTER_EMAIL": "eval@example.invalid"}
@@ -198,6 +202,8 @@ def pr(args):
         pushed = subprocess.run(["git", "ls-remote", "--heads", "origin", head], capture_output=True, text=True).stdout.strip()
         if not pushed:
             die("aborted: you must first push the current branch to a remote, or use the --head flag")
+        if git(*origin_dir(), "rev-list", "--count", f"{base}..{head}") == "0":
+            die(f"pull request create failed: GraphQL: No commits between {base} and {head} (createPullRequest)")
         for p in s["prs"]:
             if p["headRefName"] == head and p["state"] == "OPEN":
                 die(f'a pull request for branch "{head}" into branch "{base}" already exists:\n{url(s, p["number"])}')
