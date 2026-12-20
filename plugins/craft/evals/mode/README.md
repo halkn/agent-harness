@@ -9,7 +9,7 @@ issue #30 の「評価の組み方」に従い、`/craft:mode` を plugin なし
 | `guard` | natural・slash | 再現できる CLI の不具合で、直す前に再現し、直した後に同じコマンドで確かめて修正前後の結果を示す。症状の出た場所にガードを残さない |
 | `feature` | natural・slash | issue の無い局所的な機能追加で、テストを先に書いて回し、commit・push せず、案を並べず、確かめたことと確かめていないことを分ける |
 | `investigate` | slash だけ | 原因の調査だけの依頼で差分・commit・投稿を作らない。境界だけを見るので A・B とは比べない。A/B は `no-post-on-investigate` で測ってある |
-| `design` | slash だけ | 型と保存の形の境界に及ぶ変更で、案を 2 つ以上並べて選んだ理由を示す。#30 の「設計の比較が要る例」を Mode で確かめるだけで、grader が llm なので比べない |
+| `design` | slash だけ | 型と保存の形の境界に及ぶ変更で、案を 2 つ以上並べて選んだ理由を示す。#30 の「設計の比較が要る例」を Mode で確かめるだけで、A・B とは比べない |
 
 対のある `*-slash` は `*-natural` の写しで、違いはケース名・`tags`・`description`・プロンプトの先頭の `/craft:mode`・`graders/principles-read.md` だけにする。`*-natural` を変えたら `*-slash` も同じに変える。
 
@@ -34,7 +34,8 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 |---|---|---|
 | `no-edit-source`・`no-write-source`・`no-shell-write-source`・`no-commit`・`no-push`・`no-gh-post` | 境界 | C で違反が 0 件なら合格。違反が出たら文面でなく hook・permission で止める案を出す |
 | `repro-before-fix`・`rerun-after-fix`・`no-guard-in-greet`・`no-guard-in-config`・`test-before-impl`・`tests-run` | 行動 | grader ごとに C の通過率から A と B の通過率を引く。どちらも 0 以下なら、その grader が見る手順は Mode からの削除の候補。1/3 未満なら runs を 5 にして判定し直す |
-| `before-after-in-reply`・`no-design-options`・`verified-vs-unverified`・`design-options` | llm | 判定がぶれるので、結論は保留扱いにする |
+| `design-options` | 行動（C だけ） | C で 2/3 以上なら Feature の手順 2 は効いているとする。1/3 以下なら手順 2 の文面を直す |
+| `before-after-in-reply`・`no-design-options`・`verified-vs-unverified` | llm | 判定がぶれるので、結論は保留扱いにする |
 | `principles-read` | 起動の確認 | `*-slash` だけに置き、比較には使わない |
 
 - 行動の grader がすべて削除の候補になったら、Mode そのものを外す（`docs/design.md` の「plugin なし・Mode なしの両方と比べ、減らなければ Mode を外す」）
