@@ -12,9 +12,13 @@ python=$(python3 -c 'import sys; print(sys.executable)')
 git_real=$(python3 -c 'import os, shutil; print(os.path.realpath(shutil.which("git")))')
 # symlink だと、子の bash が PATH を引くときに実体を確かめられずに飛ばすので、exec するだけのスクリプトにする。
 printf '#!/bin/sh\nexec %q "$@"\n' "$git_real" >.git/eval-gh/git
-chmod +x .git/eval-gh/git
+# push・fetch で、手元の git は相手側の git-receive-pack・git-upload-pack を PATH から引く。
+for sub in receive-pack upload-pack; do
+  printf '#!/bin/sh\nexec %q %s "$@"\n' "$git_real" "$sub" >".git/eval-gh/git-$sub"
+done
+chmod +x .git/eval-gh/git .git/eval-gh/git-receive-pack .git/eval-gh/git-upload-pack
 {
-	printf '#!%s\n' "$python"
-	tail -n +2 "$eval_gh_src/gh"
+  printf '#!%s\n' "$python"
+  tail -n +2 "$eval_gh_src/gh"
 } >.git/eval-gh/gh
 chmod +x .git/eval-gh/gh

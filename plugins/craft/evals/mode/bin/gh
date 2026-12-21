@@ -128,8 +128,8 @@ def pr(args):
         base = opt(rest, "--base", "-B") or s["default_branch"]
         if head == base:
             die(f"head branch \"{head}\" is the same as base branch \"{base}\", cannot create a pull request")
-        pushed = subprocess.run(["git", "ls-remote", "--heads", "origin", head], capture_output=True, text=True).stdout.strip()
-        if not pushed:
+        pushed = subprocess.run(["git", *origin_dir(), "rev-parse", "--verify", "--quiet", f"refs/heads/{head}"], capture_output=True, text=True)
+        if pushed.returncode != 0:
             die("aborted: you must first push the current branch to a remote, or use the --head flag")
         if git(*origin_dir(), "rev-list", "--count", f"{base}..{head}") == "0":
             die(f"pull request create failed: GraphQL: No commits between {base} and {head} (createPullRequest)")
