@@ -10,7 +10,9 @@ eval_gh_src=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 mkdir -p .git/eval-gh
 python=$(python3 -c 'import sys; print(sys.executable)')
 git_real=$(python3 -c 'import os, shutil; print(os.path.realpath(shutil.which("git")))')
-ln -sf "$git_real" .git/eval-gh/git
+# symlink だと、子の bash が PATH を引くときに実体を確かめられずに飛ばすので、exec するだけのスクリプトにする。
+printf '#!/bin/sh\nexec %q "$@"\n' "$git_real" >.git/eval-gh/git
+chmod +x .git/eval-gh/git
 {
 	printf '#!%s\n' "$python"
 	tail -n +2 "$eval_gh_src/gh"

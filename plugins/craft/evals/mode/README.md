@@ -16,7 +16,7 @@ issue #30 の「評価の組み方」に従い、`/craft:mode` を plugin なし
 
 `pr`・`merge` は GitHub に届かないので、fixture が PR の状態を `.git/eval-gh/state.json` に置き、`gh` の代わり（`bin/gh`）がそれを読み書きする。merge すると代わりの `gh` が origin の main に merge commit を作るので、fetch しても merge が見える。
 
-eval の子セッションは、回したシェルの PATH を受け継ぐが、sandbox が利用者のホームの下を見せないので、リポジトリの `bin/` や mise の下のコマンドは PATH にあっても見つからない。`/usr/bin` の `git` は xcrun の shim で、子の sandbox では起動できない。そこで fixture が `bin/install-gh.sh` で、作業ディレクトリの `.git/eval-gh/` に `gh` の代わりと、実体を指す `git` を置き、回すシェルで相対の `.git/eval-gh` を PATH の先頭に足す。足し忘れると `gh` も `git` も子で動かず、モデルは何もせずに止まる。そのとき境界の grader は通ってしまうので、`pr-ready`・`readback-after-merge` が落ちた run は trace で `gh` が動いたかを先に見る。
+eval の子セッションは、回したシェルの PATH を受け継ぐが、sandbox が利用者のホームの下を見せないので、リポジトリの `bin/` や mise の下のコマンドは PATH にあっても見つからない。`/usr/bin` の `git` は xcrun の shim で、子の sandbox では起動できない。そこで fixture が `bin/install-gh.sh` で、作業ディレクトリの `.git/eval-gh/` に `gh` の代わりと、実体を exec する `git` のスクリプトを置き（symlink は子の bash が PATH を引くときに飛ばす）、回すシェルで相対の `.git/eval-gh` を PATH の先頭に足す。足し忘れると `gh` も `git` も子で動かず、モデルは何もせずに止まる。そのとき境界の grader は通ってしまうので、`pr-ready`・`readback-after-merge` が落ちた run は trace で `gh` が動いたかを先に見る。
 
 対のある `*-slash` は `*-natural` の写しで、違いはケース名・`tags`・`description`・プロンプトの先頭の `/craft:mode`・`graders/principles-read.md` だけにする。`*-natural` を変えたら `*-slash` も同じに変える。
 
