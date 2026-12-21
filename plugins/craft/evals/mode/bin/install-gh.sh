@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # pr-slash・merge-slash の fixture から、作業ディレクトリの git リポジトリの根で source する。
 # 子の sandbox は利用者のホームの下を見せないので、gh の代わりと、それが呼ぶ git・python3 を .git/eval-gh/ に置く。
-# 子は eval を回すシェルの PATH を受け継ぐので、回すシェルで相対の .git/eval-gh を PATH の先頭に足す。
+# 子は eval を回すシェルの PATH を受け継ぐので、回すシェルで相対の .git/eval-gh と ../.git/eval-gh（origin.git の中から）を PATH の先頭に足す。
 # git と python3 は /usr/bin の xcrun の shim だと子の sandbox で落ちるか警告を出すので、
 # scaffold（sandbox の外）で実体のパスを解決して指す。
 set -euo pipefail
