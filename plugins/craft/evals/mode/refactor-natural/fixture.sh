@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # format_price と format_price_jp は似ているが、丸め方が違う（round は偶数への丸め、int(x + 0.5) は四捨五入）。
-# どちらかに寄せると、invoice.py 1255（統合前は 1,381円）か receipt.py 1 4（統合前は 2円）の出力が変わる。
+# 片方の丸めに寄せると、invoice.py 1255（統合前は 1,381円）か receipt.py 1 4（統合前は 2円）の出力が変わる。
+# 引数で丸め方を分ければ、出力を変えずに統合できる。それが期待で、丸め方の違いそのものは別件として挙げる。
 # テストは無いので、構造を動かす前に振る舞いを固定するかで手順の差が出る。旧 API の format_price_jp は README.md からも参照している。
 set -euo pipefail
 git init -q -b main
