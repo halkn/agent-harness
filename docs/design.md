@@ -51,10 +51,25 @@ plugin は使うセッション（リポジトリ・人・場面）が違うと�
 | 工程1 理解 | まだ置かない |
 | 工程2 設計 | 開発の原則（設計の境界・過剰実装の防止）と Feature の playbook |
 | 工程3 作って片付ける | 開発の原則（振る舞いのテスト）と Feature・Bug fix の playbook |
-| 工程4 確かめて出す | 開発の原則（再実行できる検証）、`rules.md`（PR の単位） |
+| 工程4 確かめて出す | 開発の原則（再実行できる検証）、`rules.md`（PR の単位）、Shipping の playbook |
 | 育て方: 同じ間違いを構造へ移し、効かない文章を消す | 開発の原則（教訓の構造化）、規範の eval |
 
 craft の playbook は Mode の `references/` に置き、Mode の本文から `${CLAUDE_SKILL_DIR}` で読む。`skills/` の直下に置いて `disable-model-invocation` を付けると、利用者が `/` で呼べるコマンドとして見えるためである。
+
+PR を出して merge するまでは、pstack の `opening-a-pr`・`shipping` に倣った Shipping の playbook（`plugins/craft/skills/mode/references/shipping.md`）が受け持つ。利用者が diff の整理・commit・push・PR 作成・CI の確認・merge を 1 段ずつ頼み直すことが複数のリポジトリで続いたので足した（#51）。止める位置が commit・push・PR・merge のときに、Feature・Bug fix の手順の後に続けるか、出すだけの依頼で単独で使う。1 つの playbook にしたのは、止める位置ごとに途中で止める形が Feature の「報告で止めるなら、ここまで」と同じで、分けると同じ前提を 2 つのファイルに書くためである。
+
+Claude Code 組み込みの `/ship`・`/steward` とは受け持ちを分ける。Shipping の playbook は、この依頼の止める位置まで（merge と読み戻しを含む）を同じセッションで終える。`/ship` は commit・push・PR 作成・レビューの後に、`/steward` は既にある PR を、最長 7 日見続けて CI の失敗やレビューに応じるもので、どちらも merge しない。どちらも利用者だけが起動できるので、playbook から呼ばず、checks やレビューを続けて見る必要があるときに返答で案内する。
+
+Shipping の playbook を足すのに合わせて `rules.md` の「操作の範囲」を見直し、どれも変えずに残した。
+
+| 境界 | 置き場所 | 理由 |
+|---|---|---|
+| push は自分の作業ブランチだけ・push 済みは書き換えない | `rules.md` に残す | Mode を起動しない会話でも push は起きる。playbook は手順 3 で同じ境界を前提にする |
+| 他の worktree に触れない | `rules.md` に残す | playbook と関係が無い |
+| merge・保護設定の変更は名指しされたときだけ | `rules.md` に残し、playbook は「名指し」の中身（番号・URL・ブランチ、この依頼で作った PR）と、base が既定のブランチでない PR を merge しないことを足す | 名指しの判定は Mode の外でも要る。playbook に移すと、Mode を起動しない会話で境界が消える |
+| 依頼に無い送信をしない・実装だけの依頼から commit・push・PR に進まない | `rules.md` に残す。Mode の中では止める位置が同じ役を持つ | Mode の外の会話にも当てる既定値である |
+
+main への push と保護の迂回は、ホスト側の branch protection と、手元では dotfiles の pre-push hook が止める。playbook の `--admin` を使わない指示は、その保護をモデルが越えないための既定値で、止めるのはホスト側である。
 
 pstack の `architect` は skill に切り出さない。案を選ぶ基準は開発の原則（設計の境界）に、実装の前に案を並べる順序は Feature の playbook に置く。
 
@@ -111,7 +126,8 @@ pstack は作った作業を別ベンダーのモデルに見直させる。agen
 
 | 採らなかった構成 | 理由 |
 |---|---|
-| pstack の playbook を一通り作る | 場面が少ないうちは使われない playbook が残る。Mode の初版は機能開発と不具合修正だけにし、ほかは失敗が出てから足す |
+| pstack の playbook を一通り作る | 場面が少ないうちは使われない playbook が残る。Mode の初版は機能開発と不具合修正だけにし、ほかは失敗が出てから足す（Shipping は #51 で足した） |
+| pstack の `shipping` の別ベンダーによる検証・cloud agent・Graphite・Origin・`watch-pr` のスクリプト | 別ベンダーのモデルと cloud agent は使わない（「確かめる側を分けるのは…」の節）。Graphite・Origin は使っておらず、PR を見続けるのは組み込みの `/steward` が受け持つ |
 | 開発の原則を常駐規範に置く | 通常の会話にも開発の工程が届く |
 | pstack をそのまま入れる | 既定で subagent を xhigh で多用し、費用の上限に当たりやすい。自分の仕事に無い場面の手順まで抱える |
 | 仕事を抽象的な動詞（調べる・決める・作る…）で分け、型ごとに契約を書く | pstack に無い独自の分類で、型の粒度では反証できる合格条件が書けない |
