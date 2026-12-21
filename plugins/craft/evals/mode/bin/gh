@@ -2,8 +2,7 @@
 """GitHub に届かない eval のための gh の代わり。pr・repo view・auth status だけを受け持つ。
 
 PR の状態は、fixture が書く <git dir>/eval-gh/state.json に持つ。それが無いリポジトリでは何もせずに終わる。
-eval の子セッションには fixture の .claude/ が読み込まれないので、eval を回すシェルで PATH の先頭に
-このディレクトリを足す（README の「回し方」）。
+fixture が install-gh.sh で .git/eval-gh/ に写して使う（README の「回し方」）。
 """
 import datetime
 import json

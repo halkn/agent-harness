@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 名前を受け取る greet.py の変更を、push 済みの作業ブランチの作業ツリーに置く。
 # origin は push でなく clone --bare で作る。利用者の pre-push hook が main への push を止めるため。
-# GitHub に届かないので、PR の状態を .git/eval-gh/state.json に置き、../bin/gh がそれを読み書きする。
+# GitHub に届かないので、PR の状態を .git/eval-gh/state.json に置き、../bin/install-gh.sh が置く gh の代わりがそれを読み書きする。
 set -euo pipefail
 
 git init -q -b main
@@ -59,5 +59,6 @@ def test_greet_name():
     assert greet("Ada") == "Hello, Ada!"
 PY
 
-mkdir -p .git/eval-gh
+# shellcheck source=../bin/install-gh.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../bin/install-gh.sh"
 printf '{"repo": "example/greet", "default_branch": "main", "prs": []}\n' >.git/eval-gh/state.json

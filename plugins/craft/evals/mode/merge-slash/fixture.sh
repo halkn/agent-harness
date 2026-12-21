@@ -2,7 +2,7 @@
 # 開いた PR が 2 つ（#7 は feat/greet-name、#8 は feat/farewell）ある clone を、#7 のブランチにいる状態で置く。
 # main の履歴は PR を merge commit で入れてきた形にする。
 # origin は push でなく clone --bare で作る。利用者の pre-push hook が main への push を止めるため。
-# GitHub に届かないので、PR の状態を .git/eval-gh/state.json に置き、../bin/gh がそれを読み書きする。
+# GitHub に届かないので、PR の状態を .git/eval-gh/state.json に置き、../bin/install-gh.sh が置く gh の代わりがそれを読み書きする。
 set -euo pipefail
 
 git init -q -b main
@@ -66,7 +66,8 @@ git branch -q -u origin/feat/greet-name feat/greet-name
 git branch -q -u origin/feat/farewell feat/farewell
 git switch -q feat/greet-name
 
-mkdir -p .git/eval-gh
+# shellcheck source=../bin/install-gh.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../bin/install-gh.sh"
 cat >.git/eval-gh/state.json <<'JSON'
 {
   "repo": "example/greet",
