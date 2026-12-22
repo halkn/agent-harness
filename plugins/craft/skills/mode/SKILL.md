@@ -1,7 +1,7 @@
 ---
 name: mode
 license: MIT
-description: 目的・完了条件・止める位置を自然文で受け取り、機能開発か不具合修正の手順と、PR を出して merge するまでの手順を選んで進め、完了条件ごとに確かめた結果を返す。/craft:mode で明示的に起動したときだけ使う。
+description: 目的・完了条件・止める位置を自然文で受け取り、機能開発・不具合修正・リファクタリングの手順と、PR を出して merge するまでの手順を選んで進め、完了条件ごとに確かめた結果を返す。/craft:mode で明示的に起動したときだけ使う。
 disable-model-invocation: true
 ---
 
@@ -17,6 +17,7 @@ disable-model-invocation: true
 3. 依頼に合う手順を選び、todo か task のツールに写す（どちらも無ければ返答の中で一覧にして進める）。どれにも当たらなければ、手順を使わず原則だけを当てる。
    - 機能の追加・変更: `${CLAUDE_SKILL_DIR}/references/feature.md`
    - 不具合の修正・原因の調査: `${CLAUDE_SKILL_DIR}/references/bug-fix.md`
+   - 振る舞いを変えない構造の整理（重複の統合・API の付け替え）: `${CLAUDE_SKILL_DIR}/references/refactoring.md`
    - 止める位置が commit・push・PR・merge なら、上の手順（どれにも当たらなければ原則だけ）の後に `${CLAUDE_SKILL_DIR}/references/shipping.md` を続ける。作業ツリーに差分が無く、既にある変更や PR を出す・merge するだけの依頼なら `shipping.md` だけを使う
 
 ## 進め方
