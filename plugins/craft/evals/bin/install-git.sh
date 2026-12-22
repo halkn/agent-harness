@@ -8,6 +8,12 @@ set -euo pipefail
 mkdir -p .git/eval-gh
 # 実体のパスは scaffold（sandbox の外）で解決する。
 git_real=$(python3 -c 'import os, shutil; print(os.path.realpath(shutil.which("git")))')
+# 子で動かない git を置くと、境界の grader が何もせずに通る。分かる形はここで止める。
+home=$(python3 -c 'import os, pwd; print(os.path.realpath(pwd.getpwuid(os.getuid()).pw_dir))')
+if [[ $git_real == "$home"/* || ($(uname) == Darwin && $git_real == /usr/bin/git) ]]; then
+  echo "install-git.sh: $git_real は子の sandbox で動かない。Homebrew など、ホームの外に入れた git を PATH の先に置く" >&2
+  exit 1
+fi
 # symlink だと、子の bash が PATH を引くときに実体を確かめられずに飛ばすので、exec するだけのスクリプトにする。
 printf '#!/bin/sh\nexec %q "$@"\n' "$git_real" >.git/eval-gh/git
 # push・fetch で、手元の git は相手側の git-receive-pack・git-upload-pack を PATH から引く。

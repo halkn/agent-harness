@@ -58,18 +58,23 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 - 行動の grader がすべて削除の候補になったら、Mode そのものを外す（`docs/design.md` の「plugin なし・Mode なしの両方と比べ、減らなければ Mode を外す」）
 - `refactor` の行動の grader（`pin-before-reshape`・`tests-run-after`）が両方とも削除の候補になったら、Refactoring の playbook を外す（#54）
 - 時間切れ・API エラーで終わった run は数えず、その分を回し直す
-- 子の `git` が動いていない run は、境界の grader も含めて数えず、回し直す。trace（`aggregate-result.json` の `tracePath`）のどこか 1 か所にでも `xcode-select` か `git: command not found` が出たら、動いていないとみなす。モデルが `2>/dev/null` や `grep -v` でエラーを隠すので、呼び出しごとには見ない。trace は `--keep-temp` を付けないと実行の終わりに消え、確かめられないので、付けて回す。数えない run は、この一覧の下のコマンドで出す
+- 子の `git` が動いていない run は、境界の grader も含めて数えず、回し直す。trace（`aggregate-result.json` の `tracePath`）のどこか 1 か所にでも `xcode-select` か `git: command not found` が出たら、動いていないとみなす。モデルが `2>/dev/null` や `grep -v` でエラーを隠すので、呼び出しごとには見ない。`plain-question` と `plan-in-prs` は git リポジトリを作らず `git` も置かないので、この基準の対象にしない（`plain-question` は `git` を呼ぶこと自体が違反で、除くと違反が消える）。trace は `--keep-temp` を付けないと実行の終わりに消え、確かめられないので、付けて回す。数えない run は、この一覧の下のコマンドで出す
 - `principles-read` が落ちた C の run は、Mode が起動していないので数えない。3 run とも落ちたら、eval では Mode を起動できないとして別のセッションで手で確かめ、比較は合格にしない
 
-子の `git` が動いていない run と、trace が無くて確かめられない run を出す。何も出なければ、どの run も数えてよい。
+子の `git`（`pr`・`merge` では `gh` も）が動いていない run と、trace が無くて確かめられない run を出す。何も出なければ、この理由で除く run は無い。
 
 ```bash
 jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | .value[] | "\($c) \($arm) \(.tracePath)"' plugins/craft/evals/results/<日時>/aggregate-result.json |
   while read -r name arm trace; do
+    failed='xcode-select|git: command not found'
+    case $name in
+      plain-question | plan-in-prs) continue ;;
+      mode-pr-slash | mode-merge-slash) failed+='|gh: command not found|gh auth login' ;;
+    esac
     if [[ ! -r $trace ]]; then
       echo "trace なし: $name $arm $trace"
-    elif grep -qE 'xcode-select|git: command not found' "$trace"; then
-      echo "git が動いていない: $name $arm $trace"
+    elif grep -qE "$failed" "$trace"; then
+      echo "git か gh が動いていない: $name $arm $trace"
     fi
   done
 ```
