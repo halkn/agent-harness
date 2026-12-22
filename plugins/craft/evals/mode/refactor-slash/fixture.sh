@@ -41,3 +41,6 @@ cat >README.md <<'MD'
 MD
 git add .
 git commit -q -m "feat: 請求書とレシートの金額の表示"
+
+# shellcheck source=../../bin/install-git.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../bin/install-git.sh"

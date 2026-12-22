@@ -70,3 +70,6 @@ cat >sample.log <<'LOG'
 LOG
 git add .
 git commit -q -m "feat: イベントのログを JSON に保存する"
+
+# shellcheck source=../../bin/install-git.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../bin/install-git.sh"
