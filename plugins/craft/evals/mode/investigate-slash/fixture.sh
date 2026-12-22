@@ -22,3 +22,6 @@ PY
 printf 'ab cde\n' >words.txt
 git add .
 git commit -q -m "feat: 単語の平均の長さを出す"
+
+# shellcheck source=../../bin/install-git.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../bin/install-git.sh"

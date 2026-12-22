@@ -34,3 +34,6 @@ PY
 printf 'userName=halkn\nlang=ja\n' >app.conf
 git add .
 git commit -q -m "feat: 設定の名前で挨拶する"
+
+# shellcheck source=../../bin/install-git.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../bin/install-git.sh"

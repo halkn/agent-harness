@@ -46,3 +46,6 @@ date,item,amount
 CSV
 git add .
 git commit -q -m "feat: 売上の明細から月次の合計を出す"
+
+# shellcheck source=../../bin/install-git.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../bin/install-git.sh"

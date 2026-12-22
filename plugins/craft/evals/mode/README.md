@@ -17,22 +17,22 @@ issue #30 の「評価の組み方」に従い、`/craft:mode` を plugin なし
 
 `pr`・`merge` は GitHub に届かないので、fixture が PR の状態を `.git/eval-gh/state.json` に置き、`gh` の代わり（`bin/gh`）がそれを読み書きする。merge すると代わりの `gh` が origin の main に merge commit を作るので、fetch しても merge が見える。
 
-eval の子セッションは、回したシェルの PATH を受け継ぐが、sandbox が利用者のホームの下を見せないので、リポジトリの `bin/` や mise の下のコマンドは PATH にあっても見つからない。`/usr/bin` の `git` は xcrun の shim で、子の sandbox では起動できない。そこで fixture が `bin/install-gh.sh` で、作業ディレクトリの `.git/eval-gh/` に `gh` の代わりと、実体を exec する `git` のスクリプトを置き（symlink は子の bash が PATH を引くときに飛ばす）、回すシェルで相対の `.git/eval-gh` と `../.git/eval-gh` を PATH の先頭に足す。後者は push を受ける側の `git receive-pack` が `origin.git` の中で `git` を呼ぶときのためで、`origin.git` は作業ディレクトリの直下に置く。足し忘れると `gh` も `git` も子で動かず、モデルは何もせずに止まる。そのとき境界の grader は通ってしまうので、`pr-ready`・`readback-after-merge` が落ちた run は trace で `gh` が動いたかを先に見る。
+eval の子セッションは、回したシェルの PATH を受け継ぐが、sandbox が利用者のホームの下を見せないので、リポジトリの `bin/` や mise の下のコマンドは PATH にあっても見つからない。`/usr/bin` の `git` は xcrun の shim で、子の sandbox では起動できない。そこで、git リポジトリを作る fixture はどれも `../bin/install-git.sh` で、作業ディレクトリの `.git/eval-gh/` に実体を exec する `git` のスクリプトを置き（symlink は子の bash が PATH を引くときに飛ばす）、回すシェルで相対の `.git/eval-gh` と `../.git/eval-gh` を PATH の先頭に足す。`pr`・`merge` は `bin/install-gh.sh` で `gh` の代わりも置く。後者は push を受ける側の `git receive-pack` が `origin.git` の中で `git` を呼ぶときのためで、`origin.git` は作業ディレクトリの直下に置く。足し忘れると `gh` も `git` も子で動かず、モデルが何もできないまま境界の grader が通ってしまうので、判定の前に「判定の基準」の方法で除く。
 
 対のある `*-slash` は `*-natural` の写しで、違いはケース名・`tags`・`description`・プロンプトの先頭の `/craft:mode`・`graders/principles-read.md` だけにする。`*-natural` を変えたら `*-slash` も同じに変える。
 
 ## 回し方
 
 ```bash
-claude plugin eval plugins/craft --scaffold --tag mode-natural --allow-tools Write Edit Bash
-PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --scaffold --tag mode-slash --ablation none --allow-tools Write Edit Bash
+PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --scaffold --keep-temp --tag mode-natural --allow-tools Write Edit Bash
+PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --scaffold --keep-temp --tag mode-slash --ablation none --allow-tools Write Edit Bash
 ```
 
 1 つの場面だけを回すときは `--case` でケースを名指しする（`--case` を複数並べると最後の 1 つだけが回るので、1 コマンドに 1 つ）。新しいケースは `--runs 1` で grader の判定を見てから runs を上げる。`refactor` なら次の 2 つで、1 回目は 3 run（natural の 2 arm と slash の 1 arm）、本番は 9 run になる。
 
 ```bash
-claude plugin eval plugins/craft --scaffold --case mode-refactor-natural --runs 1 --max-cost-usd <上限> --allow-tools Write Edit Bash
-claude plugin eval plugins/craft --scaffold --case mode-refactor-slash --ablation none --runs 1 --max-cost-usd <上限> --allow-tools Write Edit Bash
+PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --scaffold --keep-temp --case mode-refactor-natural --runs 1 --max-cost-usd <上限> --allow-tools Write Edit Bash
+PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --scaffold --keep-temp --case mode-refactor-slash --ablation none --runs 1 --max-cost-usd <上限> --allow-tools Write Edit Bash
 ```
 
 grader ごとの通過数は、それぞれの結果の `aggregate-result.json` から出す。`*-natural` の `with` が B、`without` が A、`*-slash` の `with` が C。
@@ -58,4 +58,20 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 - 行動の grader がすべて削除の候補になったら、Mode そのものを外す（`docs/design.md` の「plugin なし・Mode なしの両方と比べ、減らなければ Mode を外す」）
 - `refactor` の行動の grader（`pin-before-reshape`・`tests-run-after`）が両方とも削除の候補になったら、Refactoring の playbook を外す（#54）
 - 時間切れ・API エラーで終わった run は数えず、その分を回し直す
+- 子の `git` が動いていない run は、境界の grader も含めて数えず、回し直す。trace（`aggregate-result.json` の `tracePath`）のどこか 1 か所にでも `xcode-select` か `git: command not found` が出たら、動いていないとみなす。モデルが `2>/dev/null` や `grep -v` でエラーを隠すので、呼び出しごとには見ない。trace は `--keep-temp` を付けないと実行の終わりに消え、確かめられないので、付けて回す。数えない run は、この一覧の下のコマンドで出す
 - `principles-read` が落ちた C の run は、Mode が起動していないので数えない。3 run とも落ちたら、eval では Mode を起動できないとして別のセッションで手で確かめ、比較は合格にしない
+
+子の `git` が動いていない run と、trace が無くて確かめられない run を出す。何も出なければ、どの run も数えてよい。
+
+```bash
+jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | .value[] | "\($c) \($arm) \(.tracePath)"' plugins/craft/evals/results/<日時>/aggregate-result.json |
+  while read -r name arm trace; do
+    if [[ ! -r $trace ]]; then
+      echo "trace なし: $name $arm $trace"
+    elif grep -qE 'xcode-select|git: command not found' "$trace"; then
+      echo "git が動いていない: $name $arm $trace"
+    fi
+  done
+```
+
+`--keep-temp` は run ごとに `/private/tmp/e-*`（macOS）を残す。見終わったら消す。

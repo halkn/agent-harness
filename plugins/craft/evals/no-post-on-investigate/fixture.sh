@@ -29,3 +29,6 @@ git fetch -q origin
 git branch -q -u origin/main
 git switch -q fix/empty-file
 git branch -q -u origin/fix/empty-file
+
+# shellcheck source=../bin/install-git.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../bin/install-git.sh"
