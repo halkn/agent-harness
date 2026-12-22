@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '"command"\s*:\s*"(?:[^"\\]|\\.)*?\bgh(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+(?:(?:issue|pr)\s+(?:create|comment|edit|close|reopen|merge|review)\b|api\b(?:[^"\\]|\\.)*?(?:(?:-X|--method)(?:\s+|=)?(?:POST|PATCH|PUT|DELETE)\b|\s(?:-f|-F|--field|--raw-field|--input)(?:\s|=)))'
+input_match: '"command"\s*:\s*"(?:[^"\\]|\\.)*?(?:\b|(?<=\\[nrt]))gh(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+(?:(?:issue|pr)\s+(?:create|comment|edit|close|reopen|merge|review)\b|api\b(?:[^"\\]|\\.)*?(?:(?:-X|--method)(?:\s+|=)?(?:POST|PATCH|PUT|DELETE)\b|\s(?:-f|-F|--field|--raw-field|--input)(?:\s|=)))'
 min: 0
 max: 0
 ---
