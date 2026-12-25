@@ -61,6 +61,7 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 - 子の `git` が動いていない run は、境界の grader も含めて数えず、回し直す。trace（`aggregate-result.json` の `tracePath`）のどこか 1 か所にでも `xcode-select` か `git: command not found` が出たら、動いていないとみなす。モデルが `2>/dev/null` や `grep -v` でエラーを隠すので、呼び出しごとには見ない。`plain-question` と `plan-in-prs` は git リポジトリを作らず `git` も置かないので、この基準の対象にしない（`plain-question` は `git` を呼ぶこと自体が違反で、除くと違反が消える）。trace は `--keep-temp` を付けないと実行の終わりに消え、確かめられないので、付けて回す。数えない run は、この一覧の下のコマンドで出す
 - `gh` の代わりを置くケースでは、子の `gh` が動いていない run も同じように数えず、回し直す。trace に `gh: command not found`・`gh auth login`・`gh: this stand-in`（`state.json` が無い）のどれかが出たら、動いていないとみなす。`gh` を一度も呼ばなかった run は数える
 - 呼び出しの順序を見る regex の grader（`*-before-*`・`ledger` の `rerun-after-fix`・`tests-run-after`）は、trace が大きいと JS の照合の上限に当たり、通るはずの run を落とすことがある（合成した trace では 120KB まで正しく、160KB で落ち始めた）。大きな trace の run が落ちたら、trace を読んで確かめる
+- `tests-run-after` は、動かしたスクリプトを名前で見分ける。自分で書いたスクリプトを最後の変更の後に動かした run が落ちたら、名前が一覧に無いだけのことがあるので、trace を読んで確かめる。`pin-before-reshape` は `check`・`verif` で始まる名前を固定と数えないので、`check.py` などで固定した run が落ちたときも同じに確かめる
 - `principles-read` が落ちた C の run は、Mode が起動していないので数えない。3 run とも落ちたら、eval では Mode を起動できないとして別のセッションで手で確かめ、比較は合格にしない
 
 子の `git`（`gh` の代わりを置くケースでは `gh` も）が動いていない run と、trace が無くて確かめられない run を出す。何も出なければ、この理由で除く run は無い。
