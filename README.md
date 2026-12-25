@@ -8,6 +8,12 @@ plugin は `craft` だけで、短い規範（[`plugins/craft/rules.md`](plugins
 /craft:mode 空のファイルを渡すと count_words.py が落ちるのを直して。commit はしない
 ```
 
+コメントの整理は `/craft:no-comments` で起動する。書いた本人でない subagent がコメントを見直し、隠れていた分かりにくさや抑止を直すところまで進む（commit はしない）。範囲を書かなければ、既定のブランチとの差分を見る。
+
+```text
+/craft:no-comments src/sync.py
+```
+
 ## 前提
 
 - Claude Code。規範が効いているかを確かめる `claude plugin eval` は v2.1.269 以降が要る
