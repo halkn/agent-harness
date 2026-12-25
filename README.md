@@ -20,6 +20,12 @@ plugin は `craft` だけで、短い規範（[`plugins/craft/rules.md`](plugins
 /craft:reflect ~/.claude/projects/<slug>/<session>.jsonl
 ```
 
+エージェント向けの文章の棚卸しは `/craft:no-prose` で起動する。`CLAUDE.md`・規範・skill の文章を主張ごとに分け、検査に移せるものは移して消し、残った文章には効き目を確かめる eval の計画を書く（commit はせず、eval も回さない）。範囲を書かなければ、リポジトリ全体を見る。
+
+```text
+/craft:no-prose CLAUDE.md
+```
+
 ## 前提
 
 - Claude Code。規範が効いているかを確かめる `claude plugin eval` は v2.1.269 以降が要る

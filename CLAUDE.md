@@ -7,7 +7,7 @@ Claude Code 用の個人のハーネス。規範と skill を plugin マーケ�
 ## 構成
 
 - `.claude-plugin/marketplace.json` — マーケットプレイス `halkn`。plugin のマニフェストはここのエントリだけ
-- `plugins/craft/` — 唯一の plugin。`rules.md`（短い共通規範）、`hooks/hooks.json`（SessionStart で `rules.md` を出力する）、`skills/mode/`（明示起動だけの Mode と、その playbook）、`skills/no-comments/`（明示起動だけのコメントの見直し）、`skills/reflect/`（明示起動だけの会話の振り返り）、`references/`（Mode と no-comments が読む開発の原則。常駐させない）、`evals/`（規範の eval と、`evals/mode/`・`evals/no-comments/`・`evals/reflect/` の skill の eval）
+- `plugins/craft/` — 唯一の plugin。`rules.md`（短い共通規範）、`hooks/hooks.json`（SessionStart で `rules.md` を出力する）、`skills/mode/`（明示起動だけの Mode と、その playbook）、`skills/no-comments/`（明示起動だけのコメントの見直し）、`skills/reflect/`（明示起動だけの会話の振り返り）、`skills/no-prose/`（明示起動だけのエージェント向けの文章の棚卸し）、`references/`（Mode と no-comments が読む開発の原則。常駐させない）、`evals/`（規範の eval と、`evals/mode/`・`evals/no-comments/`・`evals/reflect/`・`evals/no-prose/` の skill の eval）
 - `docs/design.md` — ハーネスの設計。構成・規範・skill を変える前に読む
 - `scripts/check-plugins.py` — `claude plugin validate` が見ない構成の検査（項目と理由は冒頭）。テストは `scripts/test_check_plugins.py`
 - `README.md` — 利用者向けの入れ方
@@ -34,7 +34,7 @@ plugin 名 `craft` とマーケットプレイス名 `halkn` は、利用者の 
 PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --scaffold --keep-temp --allow-tools Write Edit Bash
 ```
 
-- `--tag` を付けないと `evals/mode/`・`evals/no-comments/`・`evals/reflect/` のケースも回る（tag を持つのは skill のケースだけ）。回し方・集計・判定の基準は、それぞれの `README.md` にある
+- `--tag` を付けないと `evals/mode/`・`evals/no-comments/`・`evals/reflect/`・`evals/no-prose/` のケースも回る（tag を持つのは skill のケースだけ）。回し方・集計・判定の基準は、それぞれの `README.md` にある
 - `PATH` の指定は、fixture が作業ディレクトリに置く `git` を子のセッションに使わせるためのもの。git リポジトリを作る fixture は `plugins/craft/evals/bin/install-git.sh` を source する。子の `git` が動かない run は、モデルが何もできずに境界の grader が通るので数えない。見分けるのに trace が要り、`--keep-temp` を付けないと実行の終わりに消える（見分け方は `plugins/craft/evals/mode/README.md` の「判定の基準」）
 - 結果は `plugins/<name>/evals/results/<日時>/aggregate-result.json` に出る（git の管理外）
 - 回すのは変更に関係するケースだけにする。回す前に、ケース × arm × runs の数と、過去の結果の `costUsd` から見積もった費用を示し、`--max-cost-usd` で上限を付ける。新しいケースと直した grader は `--runs 1` で試し、grader が意図どおりに判定するのを見てから runs を上げる。`--case` を複数並べると最後の 1 つだけが回る
