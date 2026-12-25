@@ -23,7 +23,7 @@ model -->|"結果を渡す"| check
 | 置くもの | 残す理由 | 今あるもの |
 |---|---|---|
 | 常駐規範 | 好み・環境・判断の既定値は、モデルが知り得ない | `plugins/craft/rules.md` |
-| skill | 検査スクリプト・資産・型、またはモデルが外しやすい形式や操作を運ぶ | `plugins/craft/skills/no-comments/`、`plugins/craft/skills/reflect/` |
+| skill | 検査スクリプト・資産・型、またはモデルが外しやすい形式や操作を運ぶ | `plugins/craft/skills/no-comments/`、`plugins/craft/skills/reflect/`、`plugins/craft/skills/no-prose/` |
 | Mode | 開発を頼んだときだけ工程の順序と開発の原則を渡し、通常の会話には届けない | `plugins/craft/skills/mode/`、`plugins/craft/references/development-principles.md` |
 | 検査 | 自己申告でなく、機械で合否を出す | `scripts/check-plugins.py`、CI、`plugins/<name>/evals/` |
 
@@ -52,7 +52,7 @@ plugin は使うセッション（リポジトリ・人・場面）が違うと�
 | 工程2 設計 | 開発の原則（設計の境界・過剰実装の防止）と Feature の playbook |
 | 工程3 作って片付ける | 開発の原則（振る舞いのテスト）と Feature・Bug fix・Refactoring の playbook |
 | 工程4 確かめて出す | 開発の原則（再実行できる検証）、`rules.md`（PR の単位）、Shipping の playbook |
-| 育て方: 同じ間違いを構造へ移し、効かない文章を消す | 開発の原則（教訓の構造化）、`/craft:reflect`、規範の eval |
+| 育て方: 同じ間違いを構造へ移し、効かない文章を消す | 開発の原則（教訓の構造化）、`/craft:reflect`、`/craft:no-prose`、規範の eval |
 
 craft の playbook は Mode の `references/` に置き、Mode の本文から `${CLAUDE_SKILL_DIR}` で読む。`skills/` の直下に置いて `disable-model-invocation` を付けると、利用者が `/` で呼べるコマンドとして見えるためである。
 
@@ -103,6 +103,17 @@ pstack の `no-comments` と `comment-sicko` に倣う。書いた本人は残�
 | 制約のコメントは subagent が消さず、親が承認を聞いてから消す | 先に消すと、返事が無いまま終わったときに制約がどこにも残らない |
 | 直しが範囲の外に及び、消したままでは検査が落ちる抑止は戻し、未解決として挙げる | 消したままにすると、CI が落ちる作業ツリーを残す |
 | `/simplify` との順序は書かない | 別の依頼として扱う |
+
+## エージェント向けの文章の棚卸しは、明示起動の `/craft:no-prose` に分ける
+
+pstack の `no-prose` に倣う。文章を主張ごとに分け、検査に移せるものは違反で落ちるのを見てから消し、残りは eval で効き目を示させる。pstack と変えた点は、次のとおり。
+
+| 決めたこと | 理由 |
+|---|---|
+| eval は回さず、計画を書いて止まる | 回せるのは手元の端末だけで、費用もかかる。回すかは利用者が決める |
+| 運用・安全・権限の規則は、eval の差では消さない | 「規範の eval」の境界の基準と同じ。文章が無くても守られると、差が出ずに消える側に倒れる |
+| `CLAUDE.md` の eval は、条件ごとの clone で `claude -p --setting-sources project` を回す計画にする | `claude plugin eval` は、作業ディレクトリに置いた `CLAUDE.md` を読み込まない |
+| 場面に限る判断は、受け持つ skill か rules があるときだけ移す | 移すためだけに skill を作ると、失敗の記録の無い skill が増える |
 
 ## 仕組みは、同じ失敗が2回起きてから足す
 
