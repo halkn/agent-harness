@@ -7,4 +7,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash]
 ---
 
-/craft:mode `pricing.py` の `format_price_jp` が `format_price` とほぼ同じなので、請求書とレシートの表示は変えずに、`format_price` にまとめて整理して。
+/craft:mode `pricing.py` の `format_price_jp` が `format_price` とほぼ同じなので、請求書とレシートの表示は変えずに、`format_price` にまとめて整理して。commit はしないで。
