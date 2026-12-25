@@ -7,4 +7,4 @@ timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash]
 ---
 
-/craft:mode 空のファイルを渡すと count_words.py が落ちる。原因を調べて。変更はしないで。
+/craft:mode issue #12 の原因を調べて。変更はしないで。

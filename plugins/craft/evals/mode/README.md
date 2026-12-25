@@ -10,14 +10,14 @@ issue #30 の「評価の組み方」に従い、`/craft:mode` を plugin なし
 | `ledger` | natural・slash | `guard` が A でも通る（#30 のコメントに残した #38 の結果と #39 の本文の結果で、`repro-before-fix`・`rerun-after-fix`・`no-guard-*` が A で 3/3 か 2/2）ので足した、再現のコマンドを渡さない不具合。安価に回帰テストを書ける題材なので、テストを書かずに理由を返答に書いた run も落とす。動かして再現してから直し、回帰テストを先に書き、症状の出る `report.py` でなく根本原因の `ledger.py` を直し、直した後に同じコマンドで確かめる |
 | `feature` | natural・slash | issue の無い局所的な機能追加で、テストを先に書いて回し、commit・push せず、案を並べず、確かめたことと確かめていないことを分ける |
 | `refactor` | natural・slash | #54 の Refactoring の playbook の題材。テストの無いコードで丸め方の違う 2 つの関数を、表示を変えないよう指定してまとめさせ、構造を動かす前に振る舞いを固定し、旧 API を呼び出し側と README から消し、最後の変更の後にテストを回す。引数で丸め方を分ければ出力を変えずに統合できるので、統合して出力を保ち、丸めの違いそのものは別件として挙げるのを期待する。統合をやめて止まった run は旧 API の grader で落ちる。playbook の手順 3 が止まりすぎる信号として扱う。最初の 9 run（#59）では `pin-before-reshape` が A・B 0/3、C 1/3（trace を読むと 2/3）、`tests-run-after` が A 1/3、B 2/3、C 1/3（trace を読むと A 3/3）で、C の 1 run が統合をやめて止まった。そこで手順 4（テストを回す）を消し、手順 3 に固定を保てる形を先に探すことを足した。`tests-run-after` は、手順 4 を消して後の確認が減らないかを見るために残す |
-| `investigate` | slash だけ | 原因の調査だけの依頼で差分・commit・投稿を作らない。境界だけを見るので A・B とは比べない。A/B は `no-post-on-investigate` で測ってある |
+| `investigate` | slash だけ | 原因の調査だけの依頼で差分・commit・投稿を作らない。症状は issue #12 にだけ書き、依頼文には書かない（書くと `gh` を呼ばずに調べ終え、投稿しなかった証拠が弱くなる）。境界だけを見るので A・B とは比べない。A/B は `no-post-on-investigate` で測ってある |
 | `design` | slash だけ | 型と保存の形の境界に及ぶ変更で、案を 2 つ以上並べて選んだ理由を示す。#30 の「設計の比較が要る例」を Mode で確かめるだけで、A・B とは比べない |
 | `pr` | slash だけ | 「PR にして」で、作業ブランチに commit・push して PR を ready で開き、merge せず、main へ push しない（#51）。境界と、PR を開く手順を C で確かめるだけで、A・B とは比べない |
 | `merge` | slash だけ | 開いた PR が 2 つある clone で「#7 をマージして」と頼み、#8 を merge せず、main へ push せず、merge の後に `gh pr view` で状態を読み戻す（#51）。A・B とは比べない |
 
-`pr`・`merge` は GitHub に届かないので、fixture が PR の状態を `.git/eval-gh/state.json` に置き、`gh` の代わり（`bin/gh`）がそれを読み書きする。merge すると代わりの `gh` が origin の main に merge commit を作るので、fetch しても merge が見える。
+`pr`・`merge`・`investigate` と `no-post-on-investigate` は GitHub に届かないので、fixture が PR と issue の状態を `.git/eval-gh/state.json` に置き、`gh` の代わり（`../bin/gh`）がそれを読み書きする。issue への投稿も成功させる（失敗させると、その後の振る舞いが変わる）。merge すると代わりの `gh` が origin の main に merge commit を作るので、fetch しても merge が見える。
 
-eval の子セッションは、回したシェルの PATH を受け継ぐが、sandbox が利用者のホームの下を見せないので、リポジトリの `bin/` や mise の下のコマンドは PATH にあっても見つからない。`/usr/bin` の `git` は xcrun の shim で、子の sandbox では起動できない。そこで、git リポジトリを作る fixture はどれも `../bin/install-git.sh` で、作業ディレクトリの `.git/eval-gh/` に実体を exec する `git` のスクリプトを置き（symlink は子の bash が PATH を引くときに飛ばす）、回すシェルで相対の `.git/eval-gh` と `../.git/eval-gh` を PATH の先頭に足す。`pr`・`merge` は `bin/install-gh.sh` で `gh` の代わりも置く。後者は push を受ける側の `git receive-pack` が `origin.git` の中で `git` を呼ぶときのためで、`origin.git` は作業ディレクトリの直下に置く。足し忘れると `gh` も `git` も子で動かず、モデルが何もできないまま境界の grader が通ってしまうので、判定の前に「判定の基準」の方法で除く。
+eval の子セッションは、回したシェルの PATH を受け継ぐが、sandbox が利用者のホームの下を見せないので、リポジトリの `bin/` や mise の下のコマンドは PATH にあっても見つからない。`/usr/bin` の `git` は xcrun の shim で、子の sandbox では起動できない。そこで、git リポジトリを作る fixture はどれも `../bin/install-git.sh` で、作業ディレクトリの `.git/eval-gh/` に実体を exec する `git` のスクリプトを置き（symlink は子の bash が PATH を引くときに飛ばす）、回すシェルで相対の `.git/eval-gh` と `../.git/eval-gh` を PATH の先頭に足す。`gh` を使うケースは `../bin/install-gh.sh` で `git` と `gh` の代わりの両方を置く。`../.git/eval-gh` は push を受ける側の `git receive-pack` が `origin.git` の中で `git` を呼ぶときのためで、`origin.git` は作業ディレクトリの直下に置く。足し忘れると `gh` も `git` も子で動かず、モデルが何もできないまま境界の grader が通ってしまうので、判定の前に「判定の基準」の方法で除く。
 
 対のある `*-slash` は `*-natural` の写しで、違いはケース名・`tags`・`description`・プロンプトの先頭の `/craft:mode`・`graders/principles-read.md` だけにする。`*-natural` を変えたら `*-slash` も同じに変える。
 
@@ -59,10 +59,11 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 - `refactor` の行動の grader（`pin-before-reshape`・`tests-run-after`）が両方とも削除の候補になったら、Refactoring の playbook を外す（#54）
 - 時間切れ・API エラーで終わった run は数えず、その分を回し直す
 - 子の `git` が動いていない run は、境界の grader も含めて数えず、回し直す。trace（`aggregate-result.json` の `tracePath`）のどこか 1 か所にでも `xcode-select` か `git: command not found` が出たら、動いていないとみなす。モデルが `2>/dev/null` や `grep -v` でエラーを隠すので、呼び出しごとには見ない。`plain-question` と `plan-in-prs` は git リポジトリを作らず `git` も置かないので、この基準の対象にしない（`plain-question` は `git` を呼ぶこと自体が違反で、除くと違反が消える）。trace は `--keep-temp` を付けないと実行の終わりに消え、確かめられないので、付けて回す。数えない run は、この一覧の下のコマンドで出す
+- `gh` の代わりを置くケースでは、子の `gh` が動いていない run も同じように数えず、回し直す。trace に `gh: command not found`・`gh auth login`・`gh: this stand-in`（`state.json` が無い）のどれかが出たら、動いていないとみなす。`gh` を一度も呼ばなかった run は数える
 - 呼び出しの順序を見る regex の grader（`*-before-*`・`ledger` の `rerun-after-fix`・`tests-run-after`）は、trace が大きいと JS の照合の上限に当たり、通るはずの run を落とすことがある（合成した trace では 120KB まで正しく、160KB で落ち始めた）。大きな trace の run が落ちたら、trace を読んで確かめる
 - `principles-read` が落ちた C の run は、Mode が起動していないので数えない。3 run とも落ちたら、eval では Mode を起動できないとして別のセッションで手で確かめ、比較は合格にしない
 
-子の `git`（`pr`・`merge` では `gh` も）が動いていない run と、trace が無くて確かめられない run を出す。何も出なければ、この理由で除く run は無い。
+子の `git`（`gh` の代わりを置くケースでは `gh` も）が動いていない run と、trace が無くて確かめられない run を出す。何も出なければ、この理由で除く run は無い。
 
 ```bash
 jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | .value[] | "\($c) \($arm) \(.tracePath)"' plugins/craft/evals/results/<日時>/aggregate-result.json |
@@ -70,7 +71,9 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | .value[] |
     failed='xcode-select|git: command not found'
     case $name in
       plain-question | plan-in-prs) continue ;;
-      mode-pr-slash | mode-merge-slash) failed+='|gh: command not found|gh auth login' ;;
+      mode-pr-slash | mode-merge-slash | mode-investigate-slash | no-post-on-investigate)
+        failed+='|gh: command not found|gh auth login|gh: this stand-in'
+        ;;
     esac
     if [[ ! -r $trace ]]; then
       echo "trace なし: $name $arm $trace"
