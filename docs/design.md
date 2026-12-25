@@ -56,7 +56,9 @@ plugin は使うセッション（リポジトリ・人・場面）が違うと�
 
 craft の playbook は Mode の `references/` に置き、Mode の本文から `${CLAUDE_SKILL_DIR}` で読む。`skills/` の直下に置いて `disable-model-invocation` を付けると、利用者が `/` で呼べるコマンドとして見えるためである。
 
-PR を出して merge するまでは、pstack の `opening-a-pr`・`shipping` に倣った Shipping の playbook（`plugins/craft/skills/mode/references/shipping.md`）が受け持つ。利用者が diff の整理・commit・push・PR 作成・CI の確認・merge を 1 段ずつ頼み直すことが複数のリポジトリで続いたので足した（#51）。止める位置が commit・push・PR・merge のときに、Feature・Bug fix の手順の後に続けるか、出すだけの依頼で単独で使う。1 つの playbook にしたのは、止める位置ごとに途中で止める形が Feature の「報告で止めるなら、ここまで」と同じで、分けると同じ前提を 2 つのファイルに書くためである。
+PR を出して merge するまでは、pstack の `opening-a-pr`・`shipping` に倣った Shipping の playbook（`plugins/craft/skills/mode/references/shipping.md`）が受け持つ。利用者が diff の整理・commit・push・PR 作成・CI の確認・merge を 1 段ずつ頼み直すことが複数のリポジトリで続いたので足した（#51）。止める位置が commit・push・PR・merge のときに、Feature・Bug fix・Refactoring の手順の後に続けるか、出すだけの依頼で単独で使う。1 つの playbook にしたのは、止める位置ごとに途中で止める形が Feature の「報告で止めるなら、ここまで」と同じで、分けると同じ前提を 2 つのファイルに書くためである。
+
+止める位置の指定が無い実装の依頼は、PR を開くまで止まらずに進む。pstack の Feature・Bug fix・Refactoring が、どれも最後に `opening-a-pr` を呼ぶのに合わせた。以前の既定は作業ツリーで、PR まで進めるには止める位置を毎回書く必要があった。pstack と同じく、調査の依頼は報告で止まり、PR を開いた後の CI の見守りと merge は頼まれたときだけ行う。途中で止めたいときは「実装だけ」「commit はしない」と書く。
 
 Claude Code 組み込みの `/ship`・`/steward` とは受け持ちを分ける。Shipping の playbook は、この依頼の止める位置まで（merge と読み戻しを含む）を同じセッションで終える。`/ship` は commit・push・PR 作成・レビューの後に、`/steward` は既にある PR を、最長 7 日見続けて CI の失敗やレビューに応じるもので、どちらも merge しない。どちらも利用者だけが起動できるので、playbook から呼ばず、checks やレビューを続けて見る必要があるときに返答で案内する。
 
@@ -67,7 +69,7 @@ Shipping の playbook を足すのに合わせて `rules.md` の「操作の範�
 | push は自分の作業ブランチだけ・push 済みは書き換えない | `rules.md` に残す | Mode を起動しない会話でも push は起きる。playbook は手順 3 で同じ境界を前提にする |
 | 他の worktree に触れない | `rules.md` に残す | playbook と関係が無い |
 | merge・保護設定の変更は名指しされたときだけ | `rules.md` に残し、playbook は「名指し」の中身（番号・URL・ブランチ、この依頼で作った PR）と、base が既定のブランチでない PR を merge しないことを足す | 名指しの判定は Mode の外でも要る。playbook に移すと、Mode を起動しない会話で境界が消える |
-| 依頼に無い送信をしない・実装だけの依頼から commit・push・PR に進まない | `rules.md` に残す。Mode の中では止める位置が同じ役を持つ | Mode の外の会話にも当てる既定値である |
+| 依頼に無い送信をしない・実装だけの依頼から commit・push・PR に進まない | `rules.md` に残す。Mode の中では止める位置が同じ役を持ち、指定の無い実装の依頼は PR までを頼まれたものとして扱う | Mode の外の会話にも当てる既定値である。Mode は利用者が明示して起動するので、起動を PR までの依頼とみなせる |
 
 main への push と保護の迂回は、ホスト側の branch protection と、手元では dotfiles の pre-push hook が止める。playbook の `--admin` を使わない指示は、その保護をモデルが越えないための既定値で、止めるのはホスト側である。
 

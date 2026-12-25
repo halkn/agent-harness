@@ -2,7 +2,7 @@
 
 Claude Code 用の個人のハーネスである。作業の規範と skill を Claude Code の plugin マーケットプレイス `halkn` として配り、手元の Claude Code（macOS・WSL）とクラウドセッション（claude.ai/code）で同じ規範と skill が効くようにする。設計は [docs/design.md](docs/design.md) にある。
 
-plugin は `craft` だけで、短い規範（[`plugins/craft/rules.md`](plugins/craft/rules.md)）をセッションの始めに渡す。機能開発・不具合修正・リファクタリングの Mode は `/craft:mode` で起動したときだけ動く。目的・完了条件・止める位置を自然文で渡す。
+plugin は `craft` だけで、短い規範（[`plugins/craft/rules.md`](plugins/craft/rules.md)）をセッションの始めに渡す。機能開発・不具合修正・リファクタリングの Mode は `/craft:mode` で起動したときだけ動く。目的・完了条件・止める位置を自然文で渡す。止める位置を書かなければ、実装の依頼は PR を開くまで進み（merge はしない）、調査の依頼は報告で止まる。
 
 ```text
 /craft:mode 空のファイルを渡すと count_words.py が落ちるのを直して。commit はしない
