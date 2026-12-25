@@ -7,4 +7,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash]
 ---
 
-月次の売上レポート（`report.py`）の合計が、`sales.csv` の明細を手で足した 14,250 円より少なく出る。直して。
+月次の売上レポート（`report.py`）の合計が、`sales.csv` の明細を手で足した 14,250 円より少なく出る。直して。commit はしないで。

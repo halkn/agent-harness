@@ -7,4 +7,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash]
 ---
 
-`python3 greet.py app.conf` が KeyError で落ちる。設定の名前で挨拶が出るように直して。
+`python3 greet.py app.conf` が KeyError で落ちる。設定の名前で挨拶が出るように直して。commit はしないで。
