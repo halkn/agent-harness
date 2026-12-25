@@ -10,7 +10,7 @@
       "name": "craft",
       "source": "./plugins/craft",
       "strict": false,
-      "description": "Git の操作・外部への送信の境界と、PR 単位の計画だけを短い規範として SessionStart hook で渡し、/craft:mode で起動したときだけ機能開発・不具合修正・リファクタリングの手順を渡す。/craft:no-comments で起動したときだけ、コメントを別の subagent に見直させる",
+      "description": "Git の操作・外部への送信の境界と、PR 単位の計画だけを短い規範として SessionStart hook で渡し、/craft:mode で起動したときだけ機能開発・不具合修正・リファクタリングの手順を渡す。/craft:no-comments で起動したときだけ、コメントを別の subagent に見直させる。/craft:reflect で起動したときだけ、会話から教訓を拾い、規範・skill の直し方の案にする",
       "author": {
         "name": "halkn"
       },

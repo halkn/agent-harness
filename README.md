@@ -14,6 +14,12 @@ plugin は `craft` だけで、短い規範（[`plugins/craft/rules.md`](plugins
 /craft:no-comments src/sync.py
 ```
 
+会話の振り返りは `/craft:reflect` で起動する。今の会話から教訓を拾い、規範・skill・検査の直し方の案を採用・不採用・記録だけに分けて示す。直すのと、1 回目の教訓を issue に残すのは、承認した後だけ行う。別の会話を振り返るときは transcript のパスを渡す。
+
+```text
+/craft:reflect ~/.claude/projects/<slug>/<session>.jsonl
+```
+
 ## 前提
 
 - Claude Code。規範が効いているかを確かめる `claude plugin eval` は v2.1.269 以降が要る
