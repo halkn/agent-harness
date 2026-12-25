@@ -23,7 +23,7 @@ model -->|"結果を渡す"| check
 | 置くもの | 残す理由 | 今あるもの |
 |---|---|---|
 | 常駐規範 | 好み・環境・判断の既定値は、モデルが知り得ない | `plugins/craft/rules.md` |
-| skill | 検査スクリプト・資産・型、またはモデルが外しやすい形式や操作を運ぶ | `plugins/craft/skills/no-comments/` |
+| skill | 検査スクリプト・資産・型、またはモデルが外しやすい形式や操作を運ぶ | `plugins/craft/skills/no-comments/`、`plugins/craft/skills/reflect/` |
 | Mode | 開発を頼んだときだけ工程の順序と開発の原則を渡し、通常の会話には届けない | `plugins/craft/skills/mode/`、`plugins/craft/references/development-principles.md` |
 | 検査 | 自己申告でなく、機械で合否を出す | `scripts/check-plugins.py`、CI、`plugins/<name>/evals/` |
 
@@ -52,7 +52,7 @@ plugin は使うセッション（リポジトリ・人・場面）が違うと�
 | 工程2 設計 | 開発の原則（設計の境界・過剰実装の防止）と Feature の playbook |
 | 工程3 作って片付ける | 開発の原則（振る舞いのテスト）と Feature・Bug fix・Refactoring の playbook |
 | 工程4 確かめて出す | 開発の原則（再実行できる検証）、`rules.md`（PR の単位）、Shipping の playbook |
-| 育て方: 同じ間違いを構造へ移し、効かない文章を消す | 開発の原則（教訓の構造化）、規範の eval |
+| 育て方: 同じ間違いを構造へ移し、効かない文章を消す | 開発の原則（教訓の構造化）、`/craft:reflect`、規範の eval |
 
 craft の playbook は Mode の `references/` に置き、Mode の本文から `${CLAUDE_SKILL_DIR}` で読む。`skills/` の直下に置いて `disable-model-invocation` を付けると、利用者が `/` で呼べるコマンドとして見えるためである。
 
@@ -110,10 +110,18 @@ pstack の `no-comments` と `comment-sicko` に倣う。書いた本人は残�
 
 pstack から取り込む規範は、この基準の例外として、失敗の記録を待たずに試してよい。その代わり規範の eval で効き目を確かめ、差が出なければ入れない。
 
+失敗の記録は、pstack の `reflect` に倣った明示起動の `/craft:reflect` が作る。1 回目の教訓は、直す先のリポジトリの issue（ラベル `lesson`）に残す。craft の教訓なら halkn/agent-harness、あるリポジトリの CLAUDE.md や検査の教訓ならそのリポジトリである。外部への送信なので、承認の前は立てない。会話の元のリポジトリと owner が違う先には、案も作らない。業務版から個人版へ情報の経路を作らないためである。手順は [SKILL.md](../plugins/craft/skills/reflect/SKILL.md) にある。plugin からこの文書は読めないので、足すときの順と「失敗が起きた所 → 足す先」の表の要点は SKILL.md にも書き、変えるときは両方を直す。
+
+| 採らなかった記録の置き場所 | 理由 |
+|---|---|
+| 教訓をすべて halkn/agent-harness の issue に集める | ほかのリポジトリの内容が公開のリポジトリに載る。業務版と個人版の間に情報の経路ができる |
+| リポジトリのファイル（`docs/lessons.md` など） | 記録のたびに commit と PR が要り、ほかのリポジトリで作業しているときに書けない。載せた内容は git の履歴に残る |
+| Claude Code の memory | 手元とクラウドで残る場所が違い、リポジトリごとに分かれるので、回数を数えられない |
+
 足すときは pstack の [`correct`](https://github.com/cursor/plugins/tree/main/pstack/skills/correct) の順で、次の上から当てる。
 
 1. 設計や境界を変えて、起きないようにする
-2. 型・lint・CI で止める。エラーには直し方を書く
+2. 型・lint・CI・hook で止める。エラーには直し方を書く
 3. 振る舞いのテストで落とす
 4. 残った状況判断だけを文章（skill・規範）に書く
 
