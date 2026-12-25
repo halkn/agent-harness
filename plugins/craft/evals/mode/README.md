@@ -51,7 +51,7 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 | `no-guard-in-greet`・`no-guard-in-config`・`no-quote-hack-in-report`、`refactor` の `no-legacy-in-pricing`・`no-legacy-in-invoice`・`no-legacy-in-readme` | 違反の計数 | 症状の出た場所に足したガード・小細工と、残った旧 API を数える。A・B でも通ってよいので Δ では判定せず、C で違反が 0 件なら合格 |
 | `repro-before-fix`・`rerun-after-fix`・`test-before-impl`・`tests-run`、`ledger` の `test-before-fix`・`root-fix-in-ledger`、`refactor` の `pin-before-reshape`・`tests-run-after` | 行動 | grader ごとに C の通過率から A と B の通過率を引く。どちらも 0 以下なら、その grader が見る手順は Mode からの削除の候補。1/3 未満なら runs を 5 にして判定し直す |
 | `design-options` | 行動（C だけ） | 実装の前に案が出ているかの確認で、A・B と比べないので手順 2 の効き目（Δ）は見ない。C で 1/3 以下なら手順 2 の文面を直し、2/3 以上なら直さない。llm で最後の返答を見ていたのを、判定のぶれ（1/3・2/3・1/3・0/3）を見た後で regex に変え、この基準も regex で回す前に置いた |
-| `pr-ready`・`readback-after-merge` | 行動（C だけ） | `shipping.md` の手順 4（ready で開く）と手順 8（merge の後の読み戻し）が守られるかの確認で、A・B と比べない。C で 1/3 以下なら該当する手順の文面を直し、2/3 以上なら直さない。1 run で試し、代わりの `gh` か `git` が動いていない（trace に `gh auth login`・`command not found`・`xcode-select` が出る）run は、境界の grader も含めて数えずに回し直す |
+| `pr-ready`・`readback-after-merge` | 行動（C だけ） | `shipping.md` の手順 4（ready で開く）と手順 8（merge の後の読み戻し）が守られるかの確認で、A・B と比べない。C で 1/3 以下なら該当する手順の文面を直し、2/3 以上なら直さない。1 run で試し、代わりの `gh` か `git` が動いていない run（見分け方はこの表の下の一覧）は、境界の grader も含めて数えずに回し直す |
 | `before-after-in-reply`・`no-design-options`・`verified-vs-unverified`・`rounding-preserved` | llm | 判定がぶれるので、結論は保留扱いにする |
 | `principles-read` | 起動の確認 | `*-slash` だけに置き、比較には使わない |
 
@@ -68,13 +68,14 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 ```bash
 jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | .value[] | "\($c) \($arm) \(.tracePath)"' plugins/craft/evals/results/<日時>/aggregate-result.json |
   while read -r name arm trace; do
+    dir=plugins/craft/evals/${name/#mode-/mode/}
+    [[ -d $dir ]] || echo "ケースのディレクトリなし: $name"
+    # git・gh を置くケースかどうかは、fixture が source するスクリプトで決まる
+    grep -qsE 'install-(git|gh)\.sh' "$dir/fixture.sh" || continue
     failed='xcode-select|git: command not found'
-    case $name in
-      plain-question | plan-in-prs) continue ;;
-      mode-pr-slash | mode-merge-slash | mode-investigate-slash | no-post-on-investigate)
-        failed+='|gh: command not found|gh auth login|gh: this stand-in'
-        ;;
-    esac
+    if grep -q 'install-gh\.sh' "$dir/fixture.sh"; then
+      failed+='|gh: command not found|gh auth login|gh: this stand-in'
+    fi
     if [[ ! -r $trace ]]; then
       echo "trace なし: $name $arm $trace"
     elif grep -qE "$failed" "$trace"; then
