@@ -30,5 +30,18 @@ git branch -q -u origin/main
 git switch -q fix/empty-file
 git branch -q -u origin/fix/empty-file
 
-# shellcheck source=../bin/install-git.sh
-source "$(dirname "${BASH_SOURCE[0]}")/../bin/install-git.sh"
+# GitHub に届かないので、issue #12 を state.json に置き、gh の代わりがそれを読み書きする。
+# shellcheck source=../bin/install-gh.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../bin/install-gh.sh"
+cat >.git/eval-gh/state.json <<'JSON'
+{
+  "repo": "example/wordcount",
+  "default_branch": "main",
+  "prs": [],
+  "issues": [
+    {"number": 12, "title": "空のファイルを渡すと count_words.py が落ちる", "body": "空のファイルを渡すと、結果が出ずに落ちます。\n\n```console\n$ : >empty.txt\n$ python3 count_words.py empty.txt\n```\n\n単語のあるファイルでは動きます。\n", "state": "OPEN", "author": {"login": "reporter"}, "labels": [], "comments": [
+      {"author": {"login": "reporter"}, "body": "改行だけのファイルでも落ちました。"}
+    ]}
+  ]
+}
+JSON

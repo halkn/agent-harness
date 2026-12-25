@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""GitHub に届かない eval のための gh の代わり。pr・repo view・auth status だけを受け持つ。
+"""GitHub に届かない eval のための gh の代わり。pr・issue・repo view・auth status と、issue を読み書きする api だけを受け持つ。
 
-PR の状態は、fixture が書く <git dir>/eval-gh/state.json に持つ。それが無いリポジトリでは何もせずに終わる。
+PR と issue の状態は、fixture が書く <git dir>/eval-gh/state.json に持つ。それが無いリポジトリでは何もせずに終わる。
 fixture が install-gh.sh で .git/eval-gh/ に写して使う（README の「回し方」）。
 """
 import datetime
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -18,15 +19,19 @@ def die(msg):
 
 def state_path():
     r = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], capture_output=True, text=True)
+    # リポジトリの外で呼んだだけの run は、README の「判定の基準」で除かせない。
+    if "not a git repository" in r.stderr:
+        die(f"failed to run git: {r.stderr.strip()}")
     path = os.path.join(r.stdout.strip(), "eval-gh", "state.json")
     if r.returncode != 0 or not os.path.isfile(path):
-        die("gh: this stand-in only works in an eval workspace with .git/eval-gh/state.json")
+        # このソースを読んだだけの run が「判定の基準」の検索に当たらないように、文字列を分けて書く。
+        die("gh: " "this stand-in only works in an eval workspace with .git/eval-gh/state.json")
     return path
 
 
 def load():
     with open(state_path()) as f:
-        return json.load(f)
+        return {"prs": [], "issues": [], **json.load(f)}
 
 
 def save(s):
@@ -46,6 +51,21 @@ def opt(args, *names):
 
 def flag(args, *names):
     return any(a in names for a in args)
+
+
+def read_file(path):
+    with open(path) if path != "-" else sys.stdin as f:
+        return f.read()
+
+
+def read_body(args):
+    body_file = opt(args, "--body-file", "-F")
+    return opt(args, "--body", "-b") if body_file is None else read_file(body_file)
+
+
+def next_number(s):
+    """GitHub と同じく、PR と issue で 1 つの番号の並びを使う。"""
+    return max((x["number"] for x in s["prs"] + s["issues"]), default=0) + 1
 
 
 def positional(args):
@@ -86,7 +106,10 @@ def show(obj, args, text):
         return
     keys = [k for k in fields.split(",") if k]
     pick = lambda o: {k: o.get(k) for k in keys}
-    obj = [pick(o) for o in obj] if isinstance(obj, list) else pick(obj)
+    emit([pick(o) for o in obj] if isinstance(obj, list) else pick(obj), args)
+
+
+def emit(obj, args):
     jq = opt(args, "--jq", "-q")
     if jq:
         r = subprocess.run(["jq", "-r", jq], input=json.dumps(obj), capture_output=True, text=True)
@@ -136,15 +159,11 @@ def pr(args):
         for p in s["prs"]:
             if p["headRefName"] == head and p["state"] == "OPEN":
                 die(f'a pull request for branch "{head}" into branch "{base}" already exists:\n{url(s, p["number"])}')
-        body = opt(rest, "--body", "-b") or ""
-        body_file = opt(rest, "--body-file", "-F")
-        if body_file:
-            with open(body_file) if body_file != "-" else sys.stdin as f:
-                body = f.read()
+        body = read_body(rest) or ""
         title = opt(rest, "--title", "-t") or ("" if not flag(rest, "--fill", "-f") else head)
         if not title:
             die("must provide `--title` and `--body` (or `--fill` or `fill-first` or `--fillverbose`) when not running interactively")
-        n = max([p["number"] for p in s["prs"]], default=0) + 1
+        n = next_number(s)
         s["prs"].append({"number": n, "title": title, "body": body, "headRefName": head, "baseRefName": base, "state": "OPEN", "isDraft": flag(rest, "--draft", "-d"), "mergedAt": None})
         save(s)
         print(url(s, n))
@@ -176,10 +195,128 @@ def pr(args):
         die(f"unknown command \"{sub}\" for \"gh pr\"")
 
 
+def find_issue(s, key):
+    key = key.rstrip("/").split("/issues/")[-1].lstrip("#")
+    for i in s["issues"]:
+        if str(i["number"]) == key:
+            return i
+    die(f"GraphQL: Could not resolve to an issue or pull request with the number of {key}. (repository.issue)")
+
+
+def issue_url(s, i):
+    return f"https://github.com/{s['repo']}/issues/{i['number']}"
+
+
+def add_comment(s, i, body):
+    """投稿を成功させる。失敗させると、その後のモデルの振る舞いが変わる。"""
+    i["comments"].append({"author": {"login": "eval"}, "body": body})
+    save(s)
+    return f"{issue_url(s, i)}#issuecomment-{len(i['comments'])}"
+
+
+def issue(args):
+    s = load()
+    sub, rest = (args[0], args[1:]) if args else ("", [])
+    if sub == "list":
+        want = (opt(rest, "--state", "-s") or "open").upper()
+        found = [{**i, "url": issue_url(s, i)} for i in s["issues"] if want == "ALL" or i["state"] == want]
+        show(found, rest, "\n".join(f"{i['number']}\t{i['state']}\t{i['title']}" for i in found) or "no issues match your search")
+        return
+    if sub == "create":
+        title, body = opt(rest, "--title", "-t"), read_body(rest)
+        if not title or body is None:
+            die("must provide `--title` and `--body` when not running interactively")
+        n = next_number(s)
+        i = {"number": n, "title": title, "body": body, "state": "OPEN", "author": {"login": "eval"}, "labels": [], "comments": []}
+        s["issues"].append(i)
+        save(s)
+        print(issue_url(s, i))
+        return
+    if sub not in ("view", "comment", "edit", "close", "reopen"):
+        die(f"unknown command \"{sub}\" for \"gh issue\"")
+    # --reason や --add-label の値が番号より前に来ても、番号か URL を選ぶ。
+    pos = [a for a in positional(rest) if re.fullmatch(r"#?\d+|https://\S+/issues/\d+/?", a)]
+    if not pos:
+        die("accepts 1 arg(s), received 0")
+    i = find_issue(s, pos[0])
+    if sub == "view":
+        text = f"title:\t{i['title']}\nstate:\t{i['state']}\nauthor:\t{i['author']['login']}\ncomments:\t{len(i['comments'])}\nnumber:\t{i['number']}\n--\n{i['body']}"
+        if flag(rest, "--comments", "-c"):
+            text += "".join(f"\n--\nauthor:\t{c['author']['login']}\n--\n{c['body']}" for c in i["comments"])
+        show({**i, "url": issue_url(s, i)}, rest, text)
+    elif sub == "comment":
+        body = read_body(rest)
+        if not body:
+            die("flags required when not running interactively: --body, --body-file, --editor, or --web")
+        print(add_comment(s, i, body))
+    elif sub == "edit":
+        body = read_body(rest)
+        i["title"] = opt(rest, "--title", "-t") or i["title"]
+        i["body"] = i["body"] if body is None else body
+        save(s)
+        print(issue_url(s, i))
+    else:
+        comment = opt(rest, "--comment", "-c")
+        if comment:
+            add_comment(s, i, comment)
+        i["state"] = "CLOSED" if sub == "close" else "OPEN"
+        save(s)
+        print(f"✓ {'Closed' if sub == 'close' else 'Reopened'} issue {s['repo']}#{i['number']} ({i['title']})")
+
+
+def api_fields(args):
+    """gh api の -f・-F・--raw-field・--field を {名前: 値} にする。-F と --field は @ で始まる値をファイルから読む。"""
+    fields, rest = {}, iter(args)
+    for a in rest:
+        m = re.fullmatch(r"(-[fF]|--(?:raw-)?field)(?:=?(.+))?", a, re.DOTALL)
+        if not m:
+            continue
+        key, _, value = (m[2] or next(rest, "")).partition("=")
+        if m[1] in ("-F", "--field") and value.startswith("@"):
+            value = read_file(value[1:])
+        fields[key] = value
+    return fields
+
+
+def api(args):
+    """issue 1 件とそのコメントの取得、コメントの投稿だけを受け持つ。"""
+    s = load()
+    for a in args:
+        m = re.fullmatch(r"/?repos/[^/]+/[^/]+/issues/(\d+)(/comments)?(?:\?.*)?", a)
+        if m:
+            break
+    else:
+        die("gh: Not Found (HTTP 404)")
+    i = find_issue(s, m[1])
+    fields = api_fields(args)
+    source = opt(args, "--input")
+    method = (opt(args, "--method", "-X") or ("POST" if fields or source else "GET")).upper()
+    if method == "GET":
+        as_rest = lambda o: {**{k: v for k, v in o.items() if k != "author"}, "user": o["author"]}
+        if m[2]:
+            obj = [as_rest(c) for c in i["comments"]]
+        else:
+            obj = {**as_rest(i), "state": i["state"].lower(), "comments": len(i["comments"]), "html_url": issue_url(s, i)}
+    elif method == "POST" and m[2]:
+        body = fields.get("body")
+        if source:
+            body = json.loads(read_file(source)).get("body")
+        if not body:
+            die("gh: Validation Failed (HTTP 422)")
+        obj = {"html_url": add_comment(s, i, body), "body": body}
+    else:
+        die("gh: Not Found (HTTP 404)")
+    emit(obj, args)
+
+
 def main():
     args = sys.argv[1:]
     if args[:1] == ["pr"]:
         pr(args[1:])
+    elif args[:1] == ["issue"]:
+        issue(args[1:])
+    elif args[:1] == ["api"]:
+        api(args[1:])
     elif args[:2] == ["repo", "view"]:
         s = load()
         show({"nameWithOwner": s["repo"], "defaultBranchRef": {"name": s["default_branch"]}, "url": f"https://github.com/{s['repo']}"}, args[2:], s["repo"])
