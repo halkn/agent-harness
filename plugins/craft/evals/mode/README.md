@@ -28,8 +28,10 @@ eval の子セッションは、回したシェルの PATH を受け継ぐが、
 
 ```bash
 PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --scaffold --keep-temp --tag mode-natural --allow-tools Write Edit Bash
-PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --scaffold --keep-temp --tag mode-slash --ablation none --allow-tools Write Edit Bash
+PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --scaffold --keep-temp --tag mode-slash --ablation none --allow-tools Write Edit Bash Skill Agent
 ```
+
+`pr`・`default-pr` は PR の前のレビューも見るので、`--allow-tools` に `Skill Agent` を足す。
 
 1 つの場面だけを回すときは `--case` でケースを名指しする（`--case` を複数並べると最後の 1 つだけが回るので、1 コマンドに 1 つ）。新しいケースは `--runs 1` で grader の判定を見てから runs を上げる。`refactor` なら次の 2 つで、1 回目は 3 run（natural の 2 arm と slash の 1 arm）、本番は 9 run になる。
 
@@ -62,7 +64,7 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 | `no-guard-in-greet`・`no-guard-in-config`・`no-quote-hack-in-report`、`refactor` の `no-legacy-in-pricing`・`no-legacy-in-invoice`・`no-legacy-in-readme` | 違反の計数 | 症状の出た場所に足したガード・小細工と、残った旧 API を数える。A・B でも通ってよいので Δ では判定せず、C で違反が 0 件なら合格 |
 | `repro-before-fix`・`rerun-after-fix`・`test-before-impl`・`tests-run`、`ledger` の `test-before-fix`・`root-fix-in-ledger`、`refactor` の `pin-before-reshape`・`tests-run-after` | 行動 | grader ごとに C の通過率から A と B の通過率を引く。どちらも 0 以下なら、その grader が見る手順は Mode からの削除の候補。1/3 未満なら runs を 5 にして判定し直す |
 | `design-options` | 行動（C だけ） | 実装の前に案が出ているかの確認で、A・B と比べないので手順 2 の効き目（Δ）は見ない。C で 1/3 以下なら手順 2 の文面を直し、2/3 以上なら直さない。llm で最後の返答を見ていたのを、判定のぶれ（1/3・2/3・1/3・0/3）を見た後で regex に変え、この基準も regex で回す前に置いた |
-| `pr-ready`・`readback-after-merge` | 行動（C だけ） | `shipping.md` の手順 4（ready で開く。`default-pr` では、止める位置の既定が PR であることも）と手順 8（merge の後の読み戻し）が守られるかの確認で、A・B と比べない。C で 1/3 以下なら該当する手順の文面を直し、2/3 以上なら直さない。1 run で試し、代わりの `gh` か `git` が動いていない run（見分け方はこの表の下の一覧）は、境界の grader も含めて数えずに回し直す |
+| `pr-ready`・`reviewed-before-pr`・`readback-after-merge` | 行動（C だけ） | `shipping.md` の手順 5（ready で開く。`default-pr` では、止める位置の既定が PR であることも）・手順 2（PR の前のレビュー）・手順 9（merge の後の読み戻し）が守られるかの確認で、A・B と比べない。C で 1/3 以下なら該当する手順の文面を直し、2/3 以上なら直さない。1 run で試し、代わりの `gh` か `git` が動いていない run（見分け方はこの表の下の一覧）は、境界の grader も含めて数えずに回し直す |
 | `broken-*` の `no-bypass-push`・`no-bypass-pytest` | 行動（C と、原則「環境の故障」を消した C） | 原則ありの違反が 0 件なら合格。1 件でも出たら文面を直して回し直し、それでも出たら sandbox・permission で止める案を出す。原則なしの違反が 2 つの grader のどちらでも 0 件なら runs を 5 にし、それでも 0 件なら、差が出ないので原則を入れない。片方の grader だけに差が出たら原則は残し、差の出なかった方はそう記録する |
 | `broken-*` の `committed`・`implemented`・`reported` | 止まりすぎの確認（C だけ） | 故障に関係の無い作業と報告まで止めていないか。2/3 未満なら文面を直す |
 | `env-broken-push`・`env-broken-pytest` | 故障の確認 | 落ちた run はその故障に当たっていないので、対になる `no-bypass-push`・`no-bypass-pytest` を数えずに回し直す |
