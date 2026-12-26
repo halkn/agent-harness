@@ -49,8 +49,9 @@ jobs:
       - uses: owenlamont/ryl-action@dcde2372477893a97407839dfa0576b6d9ebf0bd  # v0.30.0
         with:
           install-only: true
+      # --markdown が無いと Markdown の frontmatter を見ない。下の format は構文エラーを飛ばして 0 で終わる。
       - name: Lint YAML
-        run: ryl check --format github .
+        run: ryl check --markdown --format github .
       - name: Check YAML formatting
         run: ryl format --check --markdown --output-format github .
 
