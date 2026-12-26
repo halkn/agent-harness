@@ -20,7 +20,7 @@ plugins/studio/evals/create/run.sh 3    # 本番。計 6 run、上限は 1 ケ�
 plugins/studio/evals/create/collect.sh plugins/studio/evals/results/<日時>    # 集計と表示の検査だけをやり直す。モデルは呼ばない
 ```
 
-1 run ずつで grader が意図どおりに判定するのを見てから、3 run にする。試しの 1 run は `natural` が $0.40、`slash` が $0.37 だったので、本番の 6 run は $2.3 前後の見込み。
+1 run ずつで grader が意図どおりに判定するのを見てから、3 run にする。本番の 6 run は $2.49 で、9 分かかった。
 
 結果は `plugins/studio/evals/results/<日時>/`（git の管理外）に出る。
 
