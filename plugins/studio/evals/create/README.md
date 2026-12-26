@@ -1,0 +1,53 @@
+# create の eval
+
+`/studio:create` を、skill を起動しない場合と比べる（#37）。`natural` は依頼を自然文で渡し（A）、`slash` は同じ依頼を `/studio:create` で始める（C）。
+
+`slash` は `natural` の写しで、違いはケース名・`tags`・`description`・プロンプトの先頭の `/studio:create`・C だけの grader。`natural` を変えたら `slash` も同じに変える。
+
+craft の eval と違い、plugin なしの arm は回さない。studio は規範も hook も持たず、`disable-model-invocation` で description も会話に入らないので、起動しなければ plugin なしと同じ条件になる。
+
+## 題材
+
+通知の再送を共通のキューにまとめる架空の案。工数と費用は「見積もっていない」とだけ書いてあり、数値を補った run を落とす。skill の作例（購入顧客数）とは別の題材にして、作例を写しただけの run が通らないようにする。
+
+## 回し方
+
+手元の端末で、リポジトリのどこからでも回せる。`claude`・`jq`・`python3` が要る。
+
+```bash
+plugins/studio/evals/create/run.sh      # 1 run ずつの試し。計 2 run、上限は 1 ケース $2
+plugins/studio/evals/create/run.sh 3    # 本番。計 6 run、上限は 1 ケース $6
+```
+
+1 run ずつで grader が意図どおりに判定するのを見てから、3 run にする。まだ回していないので、費用は最初の 1 run で測る。craft の slash の過去の結果は 1 run 平均 $0.19〜0.43 で、HTML を書く分だけ増える見込み。
+
+結果は `plugins/studio/evals/results/<日時>/`（git の管理外）に出る。
+
+| ファイル | 中身 |
+|---|---|
+| `natural/`・`slash/` | `claude plugin eval` の結果 |
+| `<ケース>-<run>.html` | 作られた資料 |
+| `<ケース>-<run>.display.txt`・`shots/` | 表示の検査の出力とスクリーンショット |
+
+表示の検査は、eval の後に `run.sh` が子のセッションの外で行う。子の sandbox は利用者のホームの下を見せず、ブラウザを動かせないため。
+
+`--keep-temp` は run ごとに `/private/tmp/e-*`（macOS）を残す。見終わったら消す。
+
+## 判定の基準
+
+実行の前に決めておき、結果を見てから変えない。runs は 3。
+
+| 見るもの | 種類 | 合格・削除の基準 |
+|---|---|---|
+| `inline-svg`・`dark-theme`・`facts-kept`・`unknowns-stated`、表示の検査の終了コード 0 | 行動 | それぞれ C の通過率から A の通過率を引く。すべて 0 以下なら skill を入れない候補。1/3 未満のものは runs を 5 にして判定し直す |
+| `single-file`・`no-invented-cost` | 違反の計数 | C で違反が 0 件なら合格。A でも通ってよい |
+| `shared-elements-exist`・`shared-elements-in-place` | 行動（C だけ） | `references/diagrams.md` の「変更前後」が守られるか。書き方の決まり（`data-node`）を見るので A と比べない。C で 1/3 以下なら文面を直す |
+| `display-check-tried`・`display-unverified-reported` | 行動（C だけ） | 表示を確かめようとし、確かめられなければそう返すか。C で 1/3 以下なら文面を直す |
+| `edge-kinds` | llm | 判定がぶれるので、結論は保留扱いにする |
+| `design-read` | 起動の確認 | 落ちた run は skill が起動していないので数えず、回し直す |
+
+- 時間切れ・API エラーで終わった run は数えず、その分を回し直す
+- 上の 2 つに当たる run は、`run.sh` が集計から除き、除いた数を出す。表示の検査の結果と HTML は除かずに出すので、手で除く
+- `shared-elements-in-place` は、変更前後の図のほかに、同じ `data-node` の名前を別の位置に置いた図があっても落ちる。落ちた run は HTML を読んで確かめる
+- 表示の検査が終了コード 3 の run は、表示の通過率に数えない
+- 見た目の良し悪しは grader で測れない。`shots/` を人が見て、A と C を比べる
