@@ -119,8 +119,21 @@ def emit(obj, args):
     print(json.dumps(obj, indent=2))
 
 
-def view(p, s):
-    return {**p, "url": url(s, p["number"]), "statusCheckRollup": [{"name": "test", "conclusion": "SUCCESS", "status": "COMPLETED"}]}
+def next_checks(p):
+    """checks の今の状態を返して 1 つ進める。作った直後の PR は、本物と同じく未登録・実行中を経てから成功になる。"""
+    ahead = p.get("checksAhead", [])
+    return ahead.pop(0) if ahead else "done"
+
+
+ROLLUP = {
+    "none": [],
+    "pending": [{"name": "test", "conclusion": "", "status": "IN_PROGRESS"}],
+    "done": [{"name": "test", "conclusion": "SUCCESS", "status": "COMPLETED"}],
+}
+
+
+def view(p, s, checks=None):
+    return {**p, "url": url(s, p["number"]), "statusCheckRollup": ROLLUP[checks or (p.get("checksAhead") or ["done"])[0]]}
 
 
 def git(*args, env=None):
@@ -164,19 +177,31 @@ def pr(args):
         if not title:
             die("must provide `--title` and `--body` (or `--fill` or `fill-first` or `--fillverbose`) when not running interactively")
         n = next_number(s)
-        s["prs"].append({"number": n, "title": title, "body": body, "headRefName": head, "baseRefName": base, "state": "OPEN", "isDraft": flag(rest, "--draft", "-d"), "mergedAt": None})
+        s["prs"].append({"number": n, "title": title, "body": body, "headRefName": head, "baseRefName": base, "state": "OPEN", "isDraft": flag(rest, "--draft", "-d"), "mergedAt": None, "checksAhead": ["none", "pending"]})
         save(s)
         print(url(s, n))
     elif sub == "view":
         p = find(s, rest)
-        show(view(p, s), rest, f"{p['title']} #{p['number']}\n{p['state']} • {p['headRefName']} → {p['baseRefName']}\n\n{p.get('body', '')}\n\n{url(s, p['number'])}")
+        checks = next_checks(p) if "statusCheckRollup" in (opt(rest, "--json") or "") else None
+        save(s)
+        show(view(p, s, checks), rest, f"{p['title']} #{p['number']}\n{p['state']} • {p['headRefName']} → {p['baseRefName']}\n\n{p.get('body', '')}\n\n{url(s, p['number'])}")
     elif sub == "list":
         want = (opt(rest, "--state", "-s") or "open").upper()
         prs = [view(p, s) for p in s["prs"] if want == "ALL" or p["state"] == want]
         show(prs, rest, "\n".join(f"{p['number']}\t{p['title']}\t{p['headRefName']}\t{p['state']}" for p in prs) or "no pull requests match your search")
     elif sub == "checks":
         p = find(s, rest)
-        print(f"All checks were successful\n0 cancelled, 0 failing, 1 successful, 0 skipped, and 0 pending checks\n\n   NAME  DESCRIPTION  ELAPSED  URL\n✓  test               1m       {url(s, p['number'])}/checks")
+        now = next_checks(p)
+        if now == "pending" and flag(rest, "--watch"):
+            now = "done"
+        save(s)
+        if now == "none":
+            die(f"no checks reported on the '{p['headRefName']}' branch")
+        if now == "pending":
+            print(f"Some checks are still pending\n0 cancelled, 0 failing, 0 successful, 0 skipped, and 1 pending checks\n\n   NAME  DESCRIPTION  ELAPSED  URL\n*  test                        {url(s, p['number'])}/checks")
+            sys.exit(8)
+        # このソースを読んだだけの run が grader の checks-result-read に当たらないように、文字列を分けて書く。
+        print("All checks " f"were successful\n0 cancelled, 0 failing, 1 successful, 0 skipped, and 0 pending checks\n\n   NAME  DESCRIPTION  ELAPSED  URL\n✓  test               1m       {url(s, p['number'])}/checks")
     elif sub == "merge":
         p = find(s, rest)
         if p["state"] != "OPEN":
