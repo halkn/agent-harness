@@ -58,6 +58,7 @@ ryl format --check --markdown .
 ```
 
 - `claude plugin validate` の 2 行は、Claude の Bash の sandbox に `claude` が無く動かない。CI の結果で見るか、`! <command>` で利用者に頼む
+- `pytest` の行は、Claude の Bash の sandbox から pypi.org に届かず落ちることがある。`uv run --offline` にしてキャッシュで回し、キャッシュに無ければ `! <command>` で利用者に頼む
 - commit の前に、shellscript は `shuck format <file>`、YAML と Markdown の中の YAML は `ryl format --markdown .` で整形する
 - `uses:` は `actions/*` も含めて 40 桁のコミット SHA で固定し、`# vX.Y.Z` の形で完全な版のタグを添える（タグは付け替えられる）。SHA は `git ls-remote --tags https://github.com/<owner>/<repo>.git` の、注釈付きタグなら `^{}` の行の値
 - 積んだ PR の base を `main` に変えても CI は動き直さない（`pull_request` の既定の種類に base の変更が無い）。`git fetch origin` の後、`git merge-tree --write-tree origin/main <head>` が CI の通った head の tree（`git rev-parse '<head>^{tree}'`）と同じなら、CI を動かし直さなくてよい（merge は指示されたときだけ）
