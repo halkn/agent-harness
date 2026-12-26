@@ -41,7 +41,9 @@ PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --sca
 - `PATH` の指定は、fixture が作業ディレクトリに置く `git` を子のセッションに使わせるためのもの。git リポジトリを作る fixture は `plugins/craft/evals/bin/install-git.sh` を source する。子の `git` が動かない run は、モデルが何もできずに境界の grader が通るので数えない。見分けるのに trace が要り、`--keep-temp` を付けないと実行の終わりに消える（見分け方は `plugins/craft/evals/mode/README.md` の「判定の基準」）
 - 結果は `plugins/<name>/evals/results/<日時>/aggregate-result.json` に出る（git の管理外）
 - 回すのは変更に関係するケースだけにする。回す前に、ケース × arm × runs の数と、過去の結果の `costUsd` から見積もった費用を示し、`--max-cost-usd` で上限を付ける。新しいケースと直した grader は `--runs 1` で試し、grader が意図どおりに判定するのを見てから runs を上げる。`--case` を複数並べると最後の 1 つだけが回る
-- 手元の端末で回す（子の claude の認証が要り、クラウドセッションでは回らない）。Linux・WSL では sandbox 用に bubblewrap と socat を入れておく
+- 手元の端末で回す（子の claude の認証が要り、クラウドセッションでは回らない）。Claude の Bash の sandbox でも `claude` が動かないので、`! <command>` の 1 行を示して利用者に頼む。Linux・WSL では sandbox 用に bubblewrap と socat を入れておく
+- `--keep-temp` で残る子の作業ディレクトリは `<kept temp>/sealed/home/cwd/` にあり、`sealed` は mode 000 で封じられる。trace は `<kept temp>/out/trace.jsonl`。成果物を取り出す例は `plugins/studio/evals/create/collect.sh`
+- grader の `pattern` が `"` や `[` で始まるときは `'…'` で囲む。grader を足すか直したら `ryl check --markdown .` を回す。frontmatter の YAML の壊れは、CI の `ryl check .` と `ryl format --check --markdown .` では終了コード 0 になり見つからない
 - コマンドの実行を grader が見るケースは、`allowed_tools` に `Bash` をそのまま置く。モデルは `;` や `&&` でつないだコマンドを使うので、`Bash(python3 *)` のように絞ると規範が効いても落ちる
 - 規範を消す基準は実行の前に決め、規範の種類で分ける
   - 行動の規範（PR 単位の計画など、振る舞いを良くするもの）: Δ が 0 以下なら削除の候補、1/3 未満なら実行回数を 5 にして判定し直す
@@ -70,7 +72,9 @@ ryl check .
 ryl format --check --markdown .
 ```
 
+- `claude plugin validate` の 2 行は、Claude の Bash の sandbox に `claude` が無く動かない。CI の結果で見るか、`! <command>` で利用者に頼む
 - commit の前に、shellscript は `shuck format <file>`、YAML と Markdown の中の YAML は `ryl format --markdown .` で整形する
 - `uses:` は `actions/*` も含めて 40 桁のコミット SHA で固定し、`# vX.Y.Z` の形で完全な版のタグを添える（タグは付け替えられる）。SHA は `git ls-remote --tags https://github.com/<owner>/<repo>.git` の、注釈付きタグなら `^{}` の行の値
+- 積んだ PR の base を `main` に変えても CI は動き直さない（`pull_request` の既定の種類に base の変更が無い）。`git fetch origin` の後、`git merge-tree --write-tree origin/main <head>` が CI の通った head の tree（`git rev-parse '<head>^{tree}'`）と同じなら、CI を動かし直さなくてよい（merge は指示されたときだけ）
 - Dependabot（`.github/dependabot.yml`）が上げるのは action だけ。action の入力で固定したツールの版（`rumdl` の `version`、`shuck-version`、`setup-uv` の `version`、`setup-node` の `node-version`）、`CLAUDE_CODE_VERSION`、`scripts/*.py` の inline metadata の依存は手で上げる。`ryl` は action の版で決まる
 - `.rumdl.toml`・`.ryl.toml`・`shuck.toml` はリポジトリに置く。どのツールもユーザーの設定とマージしないので、無いと CI とローカルで結果がずれる
