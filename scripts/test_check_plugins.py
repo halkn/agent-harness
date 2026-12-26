@@ -313,6 +313,48 @@ def test_craft_plugin_json_present(repo):
     assert "plugins/craft/" in only_error(repo)
 
 
+@pytest.fixture
+def explicit_repo(repo: Path) -> Path:
+    write_marketplace(repo, entries(entry("studio")))
+    write_explicit_skill(repo, "disable-model-invocation: true\n")
+    return repo
+
+
+def write_explicit_skill(root: Path, extra: str) -> None:
+    write(
+        root / "plugins" / "studio" / "skills" / "create" / "SKILL.md",
+        f"---\nname: create\ndescription: 使う場面\n{extra}---\n\n本文\n",
+    )
+
+
+def test_explicit_only_plugin_without_rules_and_hooks(explicit_repo):
+    assert check_plugins.check(explicit_repo) == []
+
+
+@pytest.mark.parametrize(("file", "text"), [("rules.md", "# 規範\n"), ("hooks/hooks.json", hooks())])
+def test_explicit_only_plugin_with_resident_file(explicit_repo, file, text):
+    write(explicit_repo / "plugins" / "studio" / file, text)
+    assert f"plugins/studio/{file}" in only_error(explicit_repo)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    ["", "disable-model-invocation: false\n", 'disable-model-invocation: "true"\n'],
+    ids=["omitted", "false", "string"],
+)
+def test_explicit_only_plugin_with_model_invocable_skill(explicit_repo, extra):
+    write_explicit_skill(explicit_repo, extra)
+    error = only_error(explicit_repo)
+    assert "plugins/studio/skills/create/SKILL.md" in error
+    assert "disable-model-invocation" in error
+
+
+@pytest.mark.parametrize("file", ["rules.md", "hooks/hooks.json"])
+def test_undeclared_plugin_still_needs_resident_file(explicit_repo, file):
+    (explicit_repo / "plugins" / "craft" / file).unlink()
+    assert f"plugins/craft/{file}" in only_error(explicit_repo)
+
+
 def test_exit_code_and_stderr(repo):
     def run():
         return subprocess.run([sys.executable, SCRIPT, repo], capture_output=True, text=True)

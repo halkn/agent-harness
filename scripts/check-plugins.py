@@ -12,9 +12,13 @@
 - エントリが version もコンポーネントの指定(skills など)も持たないこと。コンポーネントは既定の走査に任せる
 - SKILL.md の frontmatter の name がディレクトリ名と一致し、agentskills.io の命名規則に従い、
   description が規則の長さに収まること。claude plugin validate は name とディレクトリ名の食い違いを通す
-- どの plugin も rules.md を持ち、SessionStart hook の出力の上限(10,000 字)以下であること。超えると
+- plugin は、規範を常駐させるものと、明示起動専用のもの(EXPLICIT_ONLY に名前を宣言する)の 2 つに分かれる。
+  ファイルが無いことから区分を推定すると、規範や hook を誤って消した plugin が明示起動専用として通る
+- 明示起動専用の plugin は rules.md と hooks/hooks.json を持たず、すべての skill の frontmatter に
+  disable-model-invocation: true があること。どれかが欠けると、起動していない会話にも影響する
+- 規範を常駐させる plugin は rules.md を持ち、SessionStart hook の出力の上限(10,000 字)以下であること。超えると
   先頭の 2,000 字の preview とファイルのパスに置き換わり、規範の後半が Claude に届かない
-- どの plugin も hooks/hooks.json の SessionStart に、matcher の無いグループで、async でない
+- 規範を常駐させる plugin は hooks/hooks.json の SessionStart に、matcher の無いグループで、async でない
   command hook として RULES_HOOK_COMMAND と完全に一致するコマンドを持つこと。
   claude plugin validate は skills・agents・commands の無い plugin を検証できず、hooks.json が壊れても
   rules.md の検査は通るので、規範が届かなくなったことに気付けない
@@ -39,6 +43,8 @@ HOOK_OUTPUT_LIMIT = 10_000
 RULES_HOOK_COMMAND = 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"'
 SUBAGENT_RULES_HOOK_COMMAND = 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/subagent-rules.sh"'
 SUBAGENT_RULES_SCRIPT = Path("hooks/subagent-rules.sh")
+
+EXPLICIT_ONLY = {"studio"}
 
 COMPONENT_FIELDS = [
     "commands",
@@ -109,7 +115,7 @@ def read_frontmatter(path: Path) -> str | None:
     return None
 
 
-def check_skill(path: Path, rel: str) -> list[str]:
+def check_skill(path: Path, rel: str, explicit_only: bool) -> list[str]:
     text = read_frontmatter(path)
     if text is None:
         return [f"{rel}: frontmatter が無い"]
@@ -132,7 +138,17 @@ def check_skill(path: Path, rel: str) -> list[str]:
     description = data.get("description")
     if not isinstance(description, str) or not 1 <= len(description) <= DESCRIPTION_MAX:
         errors.append(f"{rel}: description が 1〜{DESCRIPTION_MAX} 字の文字列ではない")
+    if explicit_only and data.get("disable-model-invocation") is not True:
+        errors.append(f"{rel}: 明示起動専用の plugin の skill に disable-model-invocation: true が無い")
     return errors
+
+
+def check_no_resident_files(root: Path, plugin_dir: Path) -> list[str]:
+    return [
+        f"{path.relative_to(root)}: 明示起動専用の plugin に置かない。起動していない会話にも効く"
+        for path in (plugin_dir / "rules.md", plugin_dir / "hooks" / "hooks.json")
+        if path.exists()
+    ]
 
 
 def check_rules(root: Path, plugin_dir: Path) -> list[str]:
@@ -224,8 +240,11 @@ def check(root: Path) -> list[str]:
         if "SKILL.md" not in {p.name for p in skill_dir.iterdir()}:
             errors.append(f"{rel}: 無い")
             continue
-        errors += check_skill(path, rel)
+        errors += check_skill(path, rel, explicit_only=skill_dir.parent.parent.name in EXPLICIT_ONLY)
     for plugin_dir in sorted(p for p in (root / "plugins").iterdir() if p.is_dir()):
+        if plugin_dir.name in EXPLICIT_ONLY:
+            errors += check_no_resident_files(root, plugin_dir)
+            continue
         errors += check_rules(root, plugin_dir)
         errors += check_rules_hook(root, plugin_dir)
         errors += check_subagent_rules_output(root, plugin_dir)
