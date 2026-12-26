@@ -7,7 +7,7 @@ Claude Code 用の個人のハーネス。規範と skill を plugin マーケ�
 ## 構成
 
 - `.claude-plugin/marketplace.json` — マーケットプレイス `halkn`。plugin のマニフェストはここのエントリだけ
-- `plugins/craft/` — 唯一の plugin。`rules.md`（短い共通規範）、`hooks/hooks.json`（SessionStart で `rules.md` を出力する）、`skills/mode/`（明示起動だけの Mode と、その playbook）、`skills/no-comments/`（明示起動だけのコメントの見直し）、`skills/reflect/`（明示起動だけの会話の振り返り）、`skills/no-prose/`（明示起動だけのエージェント向けの文章の棚卸し）、`references/`（Mode と no-comments が読む開発の原則。常駐させない）、`evals/`（規範の eval と、`evals/mode/`・`evals/no-comments/`・`evals/reflect/`・`evals/no-prose/` の skill の eval）
+- `plugins/craft/` — 唯一の plugin。`rules.md`（短い共通規範）、`hooks/hooks.json`（SessionStart と SubagentStart で `rules.md` を渡す。SubagentStart は `hooks/subagent-rules.sh` が JSON に包む）、`skills/mode/`（明示起動だけの Mode と、その playbook）、`skills/no-comments/`（明示起動だけのコメントの見直し）、`skills/reflect/`（明示起動だけの会話の振り返り）、`skills/no-prose/`（明示起動だけのエージェント向けの文章の棚卸し）、`references/`（Mode と no-comments が読む開発の原則。常駐させない）、`evals/`（規範の eval と、`evals/mode/`・`evals/no-comments/`・`evals/reflect/`・`evals/no-prose/` の skill の eval）
 - `docs/design.md` — ハーネスの設計。構成・規範・skill を変える前に読む
 - `scripts/check-plugins.py` — `claude plugin validate` が見ない構成の検査（項目と理由は冒頭）。テストは `scripts/test_check_plugins.py`
 - `README.md` — 利用者向けの入れ方
