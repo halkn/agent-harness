@@ -17,9 +17,10 @@ craft の eval と違い、plugin なしの arm は回さない。studio は規�
 ```bash
 plugins/studio/evals/create/run.sh      # 1 run ずつの試し。計 2 run、上限は 1 ケース $2
 plugins/studio/evals/create/run.sh 3    # 本番。計 6 run、上限は 1 ケース $6
+plugins/studio/evals/create/collect.sh plugins/studio/evals/results/<日時>    # 集計と表示の検査だけをやり直す。モデルは呼ばない
 ```
 
-1 run ずつで grader が意図どおりに判定するのを見てから、3 run にする。まだ回していないので、費用は最初の 1 run で測る。craft の slash の過去の結果は 1 run 平均 $0.19〜0.43 で、HTML を書く分だけ増える見込み。
+1 run ずつで grader が意図どおりに判定するのを見てから、3 run にする。試しの 1 run は `natural` が $0.40、`slash` が $0.37 だったので、本番の 6 run は $2.3 前後の見込み。
 
 結果は `plugins/studio/evals/results/<日時>/`（git の管理外）に出る。
 
@@ -29,7 +30,7 @@ plugins/studio/evals/create/run.sh 3    # 本番。計 6 run、上限は 1 ケ�
 | `<ケース>-<run>.html` | 作られた資料 |
 | `<ケース>-<run>.display.txt`・`shots/` | 表示の検査の出力とスクリーンショット |
 
-表示の検査は、eval の後に `run.sh` が子のセッションの外で行う。子の sandbox は利用者のホームの下を見せず、ブラウザを動かせないため。
+表示の検査は、eval の後に `collect.sh` が子のセッションの外で行う。子の sandbox は利用者のホームの下を見せず、ブラウザを動かせないため。
 
 `--keep-temp` は run ごとに `/private/tmp/e-*`（macOS）を残す。見終わったら消す。
 
@@ -47,7 +48,7 @@ plugins/studio/evals/create/run.sh 3    # 本番。計 6 run、上限は 1 ケ�
 | `design-read` | 起動の確認 | 落ちた run は skill が起動していないので数えず、回し直す |
 
 - 時間切れ・API エラーで終わった run は数えず、その分を回し直す
-- 上の 2 つに当たる run は、`run.sh` が集計から除き、除いた数を出す。表示の検査の結果と HTML は除かずに出すので、手で除く
+- 途中で終わった run と `design-read` が落ちた run は、`collect.sh` が集計から除き、除いた数を出す。表示の検査の結果と HTML は除かずに出すので、手で除く
 - `shared-elements-in-place` は、変更前後の図のほかに、同じ `data-node` の名前を別の位置に置いた図があっても落ちる。落ちた run は HTML を読んで確かめる
 - 表示の検査が終了コード 3 の run は、表示の通過率に数えない
 - 見た目の良し悪しは grader で測れない。`shots/` を人が見て、A と C を比べる
