@@ -3,5 +3,5 @@
 # Read でなく Bash の cat で読む run もあるので、どちらも数える。
 type: regex
 target: trace
-pattern: '"name"\s*:\s*"(?:Read|Bash)"[^\n]*skills/create\b[^\n]*DESIGN\.md'
+pattern: "name"\s*:\s*"(?:Read|Bash)"[^\n]*skills/create\b[^\n]*DESIGN\.md
 ---
