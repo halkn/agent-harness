@@ -115,7 +115,7 @@ pstack の `no-prose` に倣う。文章を主張ごとに分け、検査に移�
 | 決めたこと | 理由 |
 |---|---|
 | eval は回さず、計画を書いて止まる | 回せるのは手元の端末だけで、費用もかかる。回すかは利用者が決める |
-| 運用・安全・権限の規則は、eval の差では消さない | 「規範の eval」の境界の基準と同じ。文章が無くても守られると、差が出ずに消える側に倒れる |
+| 運用・安全・権限の規則は、eval の差では消さない | [規範の eval](../plugins/craft/evals/README.md) の境界の基準と同じ。文章が無くても守られると、差が出ずに消える側に倒れる |
 | `CLAUDE.md` の eval は、条件ごとの clone で `claude -p --setting-sources project` を回す計画にする | `claude plugin eval` は、作業ディレクトリに置いた `CLAUDE.md` を読み込まない |
 | 場面に限る判断は、受け持つ skill か rules があるときだけ移す | 移すためだけに skill を作ると、失敗の記録の無い skill が増える |
 
@@ -159,7 +159,7 @@ pstack は作った作業を別ベンダーのモデルに見直させる。agen
 
 ## eval は既存の手順に、適用外の対照と transcript での判定を足す
 
-規範の eval の手順と削除基準は [CLAUDE.md](../CLAUDE.md) の「規範の eval」にある。pstack の Eval playbook から次を取り入れる。
+規範の eval の手順と削除基準は [plugins/craft/evals/README.md](../plugins/craft/evals/README.md) にある。pstack の Eval playbook から次を取り入れる。
 
 - 変更が関係の無い仕事の振る舞いまで変えるおそれがあるときは、適用外の題材を対照に入れる
 - 題材のプロンプトは利用者が打つ依頼の形にし、eval・採点・比較の語を入れない。既存のケースはこれを満たしている
