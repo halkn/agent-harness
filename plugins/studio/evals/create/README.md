@@ -17,10 +17,11 @@ craft の eval と違い、plugin なしの arm は回さない。studio は規�
 ```bash
 plugins/studio/evals/create/run.sh      # 1 run ずつの試し。計 2 run、上限は 1 ケース $2
 plugins/studio/evals/create/run.sh 3    # 本番。計 6 run、上限は 1 ケース $6
+plugins/studio/evals/create/run.sh 1 2 slash    # slash だけを 1 run。上限 $2
 plugins/studio/evals/create/collect.sh plugins/studio/evals/results/<日時>    # 集計と表示の検査だけをやり直す。モデルは呼ばない
 ```
 
-1 run ずつで grader が意図どおりに判定するのを見てから、3 run にする。本番の 6 run は $2.49 で、9 分かかった。
+1 run ずつで grader が意図どおりに判定するのを見てから、3 run にする。本番の 6 run は $2.49 で、1 run ずつ回して 9 分かかった。今は 3 run まで同時に回す。上限に達しても、始まっている run は終わるまで続くので、その分は超えることがある。
 
 結果は `plugins/studio/evals/results/<日時>/`（git の管理外）に出る。
 
