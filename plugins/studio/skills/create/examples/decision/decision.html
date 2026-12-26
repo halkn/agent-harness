@@ -90,6 +90,10 @@ svg .edge-data, svg .edge-query { fill: none; stroke: var(--text); stroke-width:
 svg .edge-query { stroke: var(--muted); stroke-dasharray: 5 4; }
 svg .head { fill: var(--text); }
 svg .head-query { fill: var(--muted); }
+svg .label { fill: var(--muted); font-size: 12px; text-anchor: start; }
+svg text.changed { fill: var(--accent); font-weight: 700; }
+svg path.changed { stroke: var(--accent); stroke-width: 2; }
+svg .head-changed { fill: var(--accent); }
 
 .legend { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 16px; padding: 0; color: var(--muted); font-size: 14px; list-style: none; }
 .legend svg { display: inline-block; width: 40px; height: 12px; margin-right: 8px; vertical-align: middle; }
@@ -158,9 +162,13 @@ svg .head-query { fill: var(--muted); }
           <path class="edge-data" marker-end="url(#before-data)" d="M210 58V129H275V192"/>
           <path class="edge-query" marker-end="url(#before-query)" d="M85 320V268"/>
           <path class="edge-query" marker-end="url(#before-query)" d="M275 320V268"/>
+          <text class="label" x="93" y="165">入力</text>
+          <text class="label" x="283" y="165">入力</text>
+          <text class="label" x="93" y="298">照会</text>
+          <text class="label" x="283" y="298">照会</text>
           <g data-node="注文データ" transform="translate(110 10)"><rect class="box" width="140" height="48" rx="4"/><text x="70" y="29">注文データ</text></g>
-          <g data-node="BI 集計" transform="translate(10 200)" class="focus"><rect class="box" width="150" height="60" rx="4"/><text x="75" y="25">BI 集計</text><text class="sub" x="75" y="45">定義: 支払い確定</text></g>
-          <g data-node="AI 集計" transform="translate(200 200)" class="focus"><rect class="box" width="150" height="60" rx="4"/><text x="75" y="25">AI 集計</text><text class="sub" x="75" y="45">定義: すべての注文</text></g>
+          <g data-node="BI 集計" transform="translate(10 200)"><rect class="box" width="150" height="60" rx="4"/><text x="75" y="25">BI 集計</text><text class="sub" x="75" y="45">定義: 支払い確定</text></g>
+          <g data-node="AI 集計" transform="translate(200 200)"><rect class="box" width="150" height="60" rx="4"/><text x="75" y="25">AI 集計</text><text class="sub" x="75" y="45">定義: すべての注文</text></g>
           <g data-node="ダッシュボード" transform="translate(10 320)"><rect class="box" width="150" height="44" rx="4"/><text x="75" y="27">ダッシュボード</text></g>
           <g data-node="AI アシスタント" transform="translate(200 320)"><rect class="box" width="150" height="44" rx="4"/><text x="75" y="27">AI アシスタント</text></g>
         </svg>
@@ -168,16 +176,21 @@ svg .head-query { fill: var(--muted); }
         <figure>
           <h3>変更後: 定義が 1 か所になる</h3>
         <svg viewBox="0 0 360 374" role="img" aria-label="変更後。注文データが共通の指標定義に入り、BI 集計と AI 集計が同じ定義を使う。ダッシュボードは BI 集計を、AI アシスタントは AI 集計を照会する">
-          <defs><marker id="after-data" viewBox="0 0 8 8" refX="0" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L8 4L0 8Z"/></marker><marker id="after-query" viewBox="0 0 8 8" refX="0" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head-query" d="M0 0L8 4L0 8Z"/></marker></defs>
-          <path class="edge-data" marker-end="url(#after-data)" d="M180 58V88"/>
-          <path class="edge-data" marker-end="url(#after-data)" d="M150 156V178H85V192"/>
-          <path class="edge-data" marker-end="url(#after-data)" d="M210 156V178H275V192"/>
+          <defs><marker id="after-query" viewBox="0 0 8 8" refX="0" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head-query" d="M0 0L8 4L0 8Z"/></marker><marker id="after-changed" viewBox="0 0 8 8" refX="0" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head-changed" d="M0 0L8 4L0 8Z"/></marker></defs>
+          <path class="edge-data changed" marker-end="url(#after-changed)" d="M180 58V88"/>
+          <path class="edge-data changed" marker-end="url(#after-changed)" d="M150 156V178H85V192"/>
+          <path class="edge-data changed" marker-end="url(#after-changed)" d="M210 156V178H275V192"/>
           <path class="edge-query" marker-end="url(#after-query)" d="M85 320V268"/>
           <path class="edge-query" marker-end="url(#after-query)" d="M275 320V268"/>
+          <text class="label changed" x="188" y="78">入力</text>
+          <text class="label changed" x="93" y="172">入力</text>
+          <text class="label changed" x="225" y="172">入力</text>
+          <text class="label" x="93" y="298">照会</text>
+          <text class="label" x="283" y="298">照会</text>
           <g data-node="注文データ" transform="translate(110 10)"><rect class="box" width="140" height="48" rx="4"/><text x="70" y="29">注文データ</text></g>
           <g data-node="共通の指標定義" transform="translate(110 96)" class="focus"><rect class="box" width="140" height="60" rx="4"/><text x="70" y="25">共通の指標定義</text><text class="sub" x="70" y="45">支払い確定の顧客</text></g>
-          <g data-node="BI 集計" transform="translate(10 200)"><rect class="box" width="150" height="60" rx="4"/><text x="75" y="25">BI 集計</text><text class="sub" x="75" y="45">共通の定義を使う</text></g>
-          <g data-node="AI 集計" transform="translate(200 200)"><rect class="box" width="150" height="60" rx="4"/><text x="75" y="25">AI 集計</text><text class="sub" x="75" y="45">共通の定義を使う</text></g>
+          <g data-node="BI 集計" transform="translate(10 200)"><rect class="box" width="150" height="60" rx="4"/><text x="75" y="25">BI 集計</text><text class="sub changed" x="75" y="45">共通の定義を使う</text></g>
+          <g data-node="AI 集計" transform="translate(200 200)"><rect class="box" width="150" height="60" rx="4"/><text x="75" y="25">AI 集計</text><text class="sub changed" x="75" y="45">共通の定義を使う</text></g>
           <g data-node="ダッシュボード" transform="translate(10 320)"><rect class="box" width="150" height="44" rx="4"/><text x="75" y="27">ダッシュボード</text></g>
           <g data-node="AI アシスタント" transform="translate(200 320)"><rect class="box" width="150" height="44" rx="4"/><text x="75" y="27">AI アシスタント</text></g>
         </svg>
@@ -186,7 +199,7 @@ svg .head-query { fill: var(--muted); }
       <ul class="legend">
         <li><svg viewBox="0 0 40 12" aria-hidden="true"><path class="edge-data" d="M0 6H32"/><path class="head" d="M32 2L40 6L32 10Z"/></svg>データの移動</li>
         <li><svg viewBox="0 0 40 12" aria-hidden="true"><path class="edge-query" d="M0 6H32"/><path class="head-query" d="M32 2L40 6L32 10Z"/></svg>照会（照会する側から相手へ）</li>
-        <li><svg viewBox="0 0 40 12" aria-hidden="true"><g class="focus"><rect class="box" x="2" y="1" width="36" height="10"/></g></svg>定義のある場所</li>
+        <li><svg viewBox="0 0 40 12" aria-hidden="true"><g class="focus"><rect class="box" x="2" y="1" width="36" height="10"/></g></svg>変わるところ</li>
       </ul>
       <div class="table">
         <table>
