@@ -18,13 +18,18 @@
   command hook として RULES_HOOK_COMMAND と完全に一致するコマンドを持つこと。
   claude plugin validate は skills・agents・commands の無い plugin を検証できず、hooks.json が壊れても
   rules.md の検査は通るので、規範が届かなくなったことに気付けない
+- 同じく SubagentStart に SUBAGENT_RULES_HOOK_COMMAND を持ち、そのコマンドの出力の
+  hookSpecificOutput.additionalContext が rules.md と一致すること。SessionStart の出力は subagent に届かず、
+  SubagentStart はプレーンテキストの stdout を受け取らないので、JSON に組み立てた出力を確かめる
 
 問題があれば stderr に出して終了コード 1 で終わる。
 """
 
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -32,6 +37,8 @@ import yaml
 
 HOOK_OUTPUT_LIMIT = 10_000
 RULES_HOOK_COMMAND = 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"'
+SUBAGENT_RULES_HOOK_COMMAND = 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/subagent-rules.sh"'
+SUBAGENT_RULES_SCRIPT = Path("hooks/subagent-rules.sh")
 
 COMPONENT_FIELDS = [
     "commands",
@@ -140,16 +147,16 @@ def check_rules(root: Path, plugin_dir: Path) -> list[str]:
     return []
 
 
-def outputs_rules(hooks_json: object) -> bool:
+def has_command_hook(hooks_json: object, event: str, command: str) -> bool:
     if not isinstance(hooks_json, dict) or not isinstance(hooks_json.get("hooks"), dict):
         return False
-    groups = hooks_json["hooks"].get("SessionStart")
+    groups = hooks_json["hooks"].get(event)
     if not isinstance(groups, list):
         return False
     return any(
         isinstance(hook, dict)
         and hook.get("type") == "command"
-        and hook.get("command") == RULES_HOOK_COMMAND
+        and hook.get("command") == command
         and not hook.get("async")
         for group in groups
         if isinstance(group, dict) and "matcher" not in group and isinstance(group.get("hooks"), list)
@@ -164,9 +171,48 @@ def check_rules_hook(root: Path, plugin_dir: Path) -> list[str]:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
         return [f"{rel}: 読めない: {e}"]
-    if not outputs_rules(data):
-        return [f"{rel}: SessionStart の matcher の無いグループに、{RULES_HOOK_COMMAND} と完全に一致する同期の command hook が無い"]
-    return []
+    return [
+        f"{rel}: {event} の matcher の無いグループに、{command} と完全に一致する同期の command hook が無い"
+        for event, command in [
+            ("SessionStart", RULES_HOOK_COMMAND),
+            ("SubagentStart", SUBAGENT_RULES_HOOK_COMMAND),
+        ]
+        if not has_command_hook(data, event, command)
+    ]
+
+
+def check_subagent_rules_output(root: Path, plugin_dir: Path) -> list[str]:
+    script = plugin_dir / SUBAGENT_RULES_SCRIPT
+    rel = script.relative_to(root)
+    try:
+        rules = (plugin_dir / "rules.md").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    if not script.is_file():
+        return [f"{rel}: 無い"]
+    result = subprocess.run(
+        ["sh", script],
+        env={**os.environ, "CLAUDE_PLUGIN_ROOT": str(plugin_dir)},
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if result.returncode != 0:
+        return [f"{rel}: 終了コード {result.returncode}: {result.stderr.strip()}"]
+    try:
+        output = json.loads(result.stdout)
+        context = output["hookSpecificOutput"]["additionalContext"]
+        event = output["hookSpecificOutput"]["hookEventName"]
+    except (json.JSONDecodeError, KeyError, TypeError) as e:
+        return [f"{rel}: 出力が hookSpecificOutput.additionalContext を持つ JSON ではない: {e}"]
+    if not isinstance(context, str):
+        return [f"{rel}: additionalContext が文字列ではない: {context!r}"]
+    errors = []
+    if event != "SubagentStart":
+        errors.append(f"{rel}: hookEventName が SubagentStart ではない: {event!r}")
+    if context.rstrip("\n") != rules.rstrip("\n"):
+        errors.append(f"{rel}: additionalContext が rules.md と一致しない")
+    return errors
 
 
 def check(root: Path) -> list[str]:
@@ -182,6 +228,7 @@ def check(root: Path) -> list[str]:
     for plugin_dir in sorted(p for p in (root / "plugins").iterdir() if p.is_dir()):
         errors += check_rules(root, plugin_dir)
         errors += check_rules_hook(root, plugin_dir)
+        errors += check_subagent_rules_output(root, plugin_dir)
     return errors
 
 

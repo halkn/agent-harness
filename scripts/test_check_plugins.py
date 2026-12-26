@@ -38,11 +38,15 @@ def entries(*extra: dict, **base_fields) -> list[dict]:
     return [entry(**base_fields), entry("craft"), *extra]
 
 
-RULES_HOOK = {"type": "command", "command": 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"'}
+RULES_HOOK = {"type": "command", "command": check_plugins.RULES_HOOK_COMMAND}
+SUBAGENT_RULES_HOOK = {"type": "command", "command": check_plugins.SUBAGENT_RULES_HOOK_COMMAND}
+SUBAGENT_RULES_SCRIPT = (REPO / "plugins" / "craft" / check_plugins.SUBAGENT_RULES_SCRIPT).read_text(encoding="utf-8")
 
 
-def hooks(event: str = "SessionStart", command: str = 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"') -> str:
-    return json.dumps({"hooks": {event: [{"hooks": [{"type": "command", "command": command}]}]}})
+def hooks(**events: list) -> str:
+    defaults = {"SessionStart": [{"hooks": [RULES_HOOK]}], "SubagentStart": [{"hooks": [SUBAGENT_RULES_HOOK]}]}
+    merged = {**defaults, **events}
+    return json.dumps({"hooks": {event: groups for event, groups in merged.items() if groups is not None}})
 
 
 def write_skill(root: Path, dir_name: str, name: str | None = None, description: str = "使う場面") -> Path:
@@ -58,6 +62,7 @@ def repo(tmp_path: Path) -> Path:
     for name in PLUGINS:
         write(tmp_path / "plugins" / name / "rules.md", "# 規範\n")
         write(tmp_path / "plugins" / name / "hooks" / "hooks.json", hooks())
+        write(tmp_path / "plugins" / name / check_plugins.SUBAGENT_RULES_SCRIPT, SUBAGENT_RULES_SCRIPT)
     return tmp_path
 
 
@@ -78,6 +83,7 @@ def test_this_repository_has_no_errors():
 def test_plugin_directory_without_entry(repo):
     write(repo / "plugins" / "comms" / "rules.md", "# 規範\n")
     write(repo / "plugins" / "comms" / "hooks" / "hooks.json", hooks())
+    write(repo / "plugins" / "comms" / check_plugins.SUBAGENT_RULES_SCRIPT, SUBAGENT_RULES_SCRIPT)
     assert "plugins/comms" in only_error(repo)
 
 
@@ -207,43 +213,87 @@ def test_rules_hook_not_json(repo, name):
     assert f"plugins/{name}/hooks/hooks.json" in only_error(repo)
 
 
+def broken_groups(command: str) -> list:
+    hook = {"type": "command", "command": command}
+    return [
+        [{"hooks": [{"type": "command", "command": 'cat "${CLAUDE_PLUGIN_ROOT}/README.md"'}]}],
+        [{"hooks": [{**hook, "type": "prompt"}]}],
+        {},
+        ["x", {"hooks": {}}],
+        [{"matcher": "compact", "hooks": [hook]}],
+        [{"hooks": [{**hook, "async": True}]}],
+        None,
+    ]
+
+
+BROKEN_IDS = ["other-file", "not-command", "malformed-event", "malformed-group", "matcher", "async", "missing"]
+
+
 @pytest.mark.parametrize(
-    "text",
-    [
-        hooks(event="PreToolUse"),
-        hooks(command='cat "${CLAUDE_PLUGIN_ROOT}/README.md"'),
-        json.dumps({"hooks": {"SessionStart": [{"hooks": [{"type": "prompt", "command": 'cat "${CLAUDE_PLUGIN_ROOT}/rules.md"'}]}]}}),
-        json.dumps({"hooks": {"SessionStart": {}}}),
-        json.dumps({"hooks": []}),
-        json.dumps({"hooks": {"SessionStart": ["x", {"hooks": {}}]}}),
-        json.dumps({"hooks": {"SessionStart": [{"matcher": "compact", "hooks": [RULES_HOOK]}]}}),
-        json.dumps({"hooks": {"SessionStart": [{"hooks": [{**RULES_HOOK, "async": True}]}]}}),
-        "[]",
-    ],
-    ids=[
-        "other-event",
-        "other-file",
-        "not-command",
-        "malformed-event",
-        "hooks-not-object",
-        "malformed-group",
-        "matcher",
-        "async",
-        "not-object",
-    ],
+    ("event", "groups"),
+    [("SessionStart", g) for g in broken_groups(check_plugins.RULES_HOOK_COMMAND)]
+    + [("SubagentStart", g) for g in broken_groups(check_plugins.SUBAGENT_RULES_HOOK_COMMAND)],
+    ids=[f"session-{i}" for i in BROKEN_IDS] + [f"subagent-{i}" for i in BROKEN_IDS],
 )
 @pytest.mark.parametrize("name", PLUGINS)
-def test_rules_hook_does_not_output_rules(repo, name, text):
+def test_rules_hook_does_not_output_rules(repo, name, event, groups):
+    write(repo / "plugins" / name / "hooks" / "hooks.json", hooks(**{event: groups}))
+    error = only_error(repo)
+    assert f"plugins/{name}/hooks/hooks.json" in error
+    assert event in error
+
+
+@pytest.mark.parametrize("text", [json.dumps({"hooks": []}), "[]"], ids=["hooks-not-object", "not-object"])
+@pytest.mark.parametrize("name", PLUGINS)
+def test_hooks_json_without_hooks_object(repo, name, text):
     write(repo / "plugins" / name / "hooks" / "hooks.json", text)
-    assert f"plugins/{name}/hooks/hooks.json" in only_error(repo)
+    errors = check_plugins.check(repo)
+    assert len(errors) == 2, errors
+    assert all(f"plugins/{name}/hooks/hooks.json" in e for e in errors)
 
 
 @pytest.mark.parametrize("name", PLUGINS)
 def test_rules_hook_in_later_group(repo, name):
     other = {"type": "command", "command": "true"}
-    text = json.dumps({"hooks": {"SessionStart": [{"hooks": [other]}, {"hooks": [other, RULES_HOOK]}]}})
+    text = hooks(SessionStart=[{"hooks": [other]}, {"hooks": [other, RULES_HOOK]}])
     write(repo / "plugins" / name / "hooks" / "hooks.json", text)
     assert check_plugins.check(repo) == []
+
+
+@pytest.mark.parametrize("posix", [False, True], ids=["default", "posixly-correct"])
+@pytest.mark.parametrize("name", PLUGINS)
+def test_subagent_rules_with_characters_to_escape(repo, name, posix, monkeypatch):
+    # awk は POSIXLY_CORRECT の有無で gsub の置換文字列のバックスラッシュの解釈を変える。
+    monkeypatch.delenv("POSIXLY_CORRECT", raising=False)
+    if posix:
+        monkeypatch.setenv("POSIXLY_CORRECT", "1")
+    write(repo / "plugins" / name / "rules.md", '# 規範\n\n- `"引用"` と \\ と\tタブ\n')
+    assert check_plugins.check(repo) == []
+
+
+@pytest.mark.parametrize("name", PLUGINS)
+def test_subagent_rules_script_missing(repo, name):
+    (repo / "plugins" / name / check_plugins.SUBAGENT_RULES_SCRIPT).unlink()
+    assert f"plugins/{name}/hooks/subagent-rules.sh" in only_error(repo)
+
+
+@pytest.mark.parametrize(
+    ("script", "expected"),
+    [
+        ("exit 3\n", "終了コード 3"),
+        ("echo '# 規範'\n", "JSON ではない"),
+        ("""printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"古い規範\\n"}}'\n""", "一致しない"),
+        ("""printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"# 規範\\n"}}'\n""", "SubagentStart ではない"),
+        ("""printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":null}}'\n""", "文字列ではない"),
+    ],
+    ids=["fails", "plain-text", "stale-context", "wrong-event", "context-not-string"],
+)
+@pytest.mark.parametrize("name", PLUGINS)
+def test_subagent_rules_script_output_wrong(repo, name, script, expected):
+    write(repo / "plugins" / name / check_plugins.SUBAGENT_RULES_SCRIPT, script)
+    error = only_error(repo)
+    assert f"plugins/{name}/hooks/subagent-rules.sh" in error
+    assert expected in error
 
 
 @pytest.mark.parametrize("file", ["rules.md", "hooks/hooks.json"])
