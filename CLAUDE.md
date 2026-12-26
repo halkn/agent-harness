@@ -43,7 +43,7 @@ PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --sca
 - 回すのは変更に関係するケースだけにする。回す前に、ケース × arm × runs の数と、過去の結果の `costUsd` から見積もった費用を示し、`--max-cost-usd` で上限を付ける。新しいケースと直した grader は `--runs 1` で試し、grader が意図どおりに判定するのを見てから runs を上げる。`--case` を複数並べると最後の 1 つだけが回る
 - 手元の端末で回す（子の claude の認証が要り、クラウドセッションでは回らない）。Claude の Bash の sandbox でも `claude` が動かないので、`! <command>` の 1 行を示して利用者に頼む。Linux・WSL では sandbox 用に bubblewrap と socat を入れておく
 - `--keep-temp` で残る子の作業ディレクトリは `<kept temp>/sealed/home/cwd/` にあり、`sealed` は mode 000 で封じられる。trace は `<kept temp>/out/trace.jsonl`。成果物を取り出す例は `plugins/studio/evals/create/collect.sh`
-- grader の `pattern` が `"` や `[` で始まるときは `'…'` で囲む。grader を足すか直したら `ryl check --markdown .` を回す。frontmatter の YAML の壊れは、CI の `ryl check .` と `ryl format --check --markdown .` では終了コード 0 になり見つからない
+- grader の `pattern` が `"` や `[` で始まるときは `'…'` で囲む（囲み忘れて YAML が壊れると `ryl check --markdown .` が落ちる）
 - コマンドの実行を grader が見るケースは、`allowed_tools` に `Bash` をそのまま置く。モデルは `;` や `&&` でつないだコマンドを使うので、`Bash(python3 *)` のように絞ると規範が効いても落ちる
 - 規範を消す基準は実行の前に決め、規範の種類で分ける
   - 行動の規範（PR 単位の計画など、振る舞いを良くするもの）: Δ が 0 以下なら削除の候補、1/3 未満なら実行回数を 5 にして判定し直す
@@ -68,7 +68,7 @@ for d in plugins/*/; do if [[ -d ${d}skills || -d ${d}agents || -d ${d}commands 
 rumdl check .
 shuck check .
 shuck format --check .
-ryl check .
+ryl check --markdown .
 ryl format --check --markdown .
 ```
 
