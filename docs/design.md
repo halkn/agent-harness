@@ -23,7 +23,7 @@ model -->|"結果を渡す"| check
 | 置くもの | 残す理由 | 今あるもの |
 |---|---|---|
 | 常駐規範 | 好み・環境・判断の既定値は、モデルが知り得ない | `plugins/craft/rules.md` |
-| skill | 検査スクリプト・資産・型、またはモデルが外しやすい形式や操作を運ぶ | `plugins/craft/skills/no-comments/`、`plugins/craft/skills/reflect/`、`plugins/craft/skills/no-prose/` |
+| skill | 検査スクリプト・資産・型、またはモデルが外しやすい形式や操作を運ぶ | `plugins/craft/skills/no-comments/`、`plugins/craft/skills/reflect/`、`plugins/craft/skills/no-prose/`、`plugins/studio/skills/create/` |
 | Mode | 開発を頼んだときだけ工程の順序と開発の原則を渡し、通常の会話には届けない | `plugins/craft/skills/mode/`、`plugins/craft/references/development-principles.md` |
 | 検査 | 自己申告でなく、機械で合否を出す | `scripts/check-plugins.py`、CI、`plugins/<name>/evals/` |
 
@@ -36,6 +36,8 @@ craft では、pstack の入口（`poteto-mode`）に倣い、明示起動だけ
 開発の原則は skill の `references/` でなく plugin の直下の `references/` に置く。Mode だけでなく、後で切り出し得る別の skill（設計の判断を受け持つものなど）からも同じファイルを読めるようにするためである。plugin の skill の本文では `${CLAUDE_PLUGIN_ROOT}` が展開されるので、どの skill からも同じパスで指せる。
 
 plugin は使うセッション（リポジトリ・人・場面）が違うときに分ける。plugin は中の skill と hook をまとめて有効にする単位で、一緒に入った skill の description はどれも発火の判定に加わるためである。
+
+`studio` はこの基準で `craft` から分けた。資料だけを作るセッションでは開発の規範が要らず、開発だけのセッションでは資料作成が要らない。設計を説明する場面では両方を有効にする。`studio` は明示起動専用で、規範も hook も持たないので、併用しても `craft` の振る舞いは変わらない。資料の作り方は、試作で決めた判断（#37）だけを書く。使って起きた失敗は、ほかの skill と同じ基準で足す。
 
 例外として、作り直しを試すときは、旧版と同じマーケットプレイスに別の名前の plugin として置く。別の plugin にするのは、利用者が設定だけで切り替えと切り戻しをでき、コードの変更を要しないためである。両方を有効にすると規範が 2 つ届くので、同時には有効にしない。後継に移ったら旧版を消し、plugin を 1 つに戻す。
 

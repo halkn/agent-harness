@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>購入顧客数の定義の共通化</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #f4f6fa;
+  --text: #101d31;
+  --muted: #526078;
+  --line: #b9c3d3;
+  --accent: #124ebe;
+  --accent-soft: #e8effc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1726;
+    --surface: #182338;
+    --text: #e6ebf3;
+    --muted: #a9b6ca;
+    --line: #46566f;
+    --accent: #8db4ff;
+    --accent-soft: #1b2d50;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.75 system-ui, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.page {
+  display: grid;
+  gap: 32px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+}
+
+.page > * { min-width: 0; }
+
+h1, h2, h3 { margin: 0 0 12px; line-height: 1.4; }
+h1 { font-size: 28px; }
+h2 { padding-top: 12px; border-top: 2px solid var(--text); font-size: 20px; }
+h3 { font-size: 16px; }
+p, ul, ol, dl, figure { margin: 0 0 16px; }
+section { margin-bottom: 40px; }
+a { color: var(--accent); }
+
+.num { margin-right: 8px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.meta, figcaption, .note { color: var(--muted); font-size: 14px; }
+
+.toc { font-size: 14px; }
+.toc ol { margin: 0; padding: 0; list-style: none; }
+.toc a { display: block; padding: 4px 0; color: var(--text); text-decoration: none; }
+.toc a:hover { color: var(--accent); text-decoration: underline; }
+
+.lead {
+  padding: 16px;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.lead > :last-child { margin-bottom: 0; }
+
+.table { margin-bottom: 16px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { min-width: 96px; padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th { background: var(--surface); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+
+.compare { display: grid; gap: 24px; }
+.compare figure { margin: 0; min-width: 0; }
+
+svg { display: block; width: 100%; max-width: 480px; height: auto; }
+svg text { fill: var(--text); font-size: 14px; text-anchor: middle; }
+svg .sub { fill: var(--muted); font-size: 12px; }
+svg .box { fill: var(--surface); stroke: var(--line); }
+svg .focus .box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+svg .edge-data, svg .edge-query { fill: none; stroke: var(--text); stroke-width: 1.5; }
+svg .edge-query { stroke: var(--muted); stroke-dasharray: 5 4; }
+svg .head { fill: var(--text); }
+svg .head-query { fill: var(--muted); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 16px; padding: 0; color: var(--muted); font-size: 14px; list-style: none; }
+.legend svg { display: inline-block; width: 40px; height: 12px; margin-right: 8px; vertical-align: middle; }
+
+@media (min-width: 720px) {
+  .compare { grid-template-columns: 1fr 1fr; }
+}
+
+@media (min-width: 1024px) {
+  .page:has(> .toc) { grid-template-columns: 184px 1fr; }
+  .page > header { grid-column: 1 / -1; }
+  .toc { position: sticky; top: 24px; align-self: start; }
+}
+
+@media print {
+  .page { display: block; padding: 0; }
+  .toc { display: none; }
+  figure, table { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>購入顧客数の定義を、BI と AI で共通にするか</h1>
+    <p class="meta">架空のデータによる作例。出典: source.md</p>
+  </header>
+  <nav class="toc" aria-label="目次">
+    <ol>
+      <li><a href="#decide">1 決めてほしいこと</a></li>
+      <li><a href="#now">2 いま起きていること</a></li>
+      <li><a href="#change">3 変更前と変更後</a></li>
+      <li><a href="#options">4 案の比較</a></li>
+      <li><a href="#unknown">5 未確認のこと</a></li>
+    </ol>
+  </nav>
+  <main>
+    <section id="decide">
+      <h2><span class="num">1</span>決めてほしいこと</h2>
+      <div class="lead">
+        <p><strong>案 A（共通の指標定義を置く）と案 B（注記だけにする）のどちらにするか。</strong>提案者は案 A を推す。同じ質問に 2 つの数が返る状態が、案 B では残るため。</p>
+        <p>決める人: データ基盤の責任者。期限: 2027 年 1 月 15 日。</p>
+      </div>
+    </section>
+    <section id="now">
+      <h2><span class="num">2</span>いま起きていること</h2>
+      <p>BI 集計と AI 集計が、購入顧客数を別々の定義で計算している。2026 年 10 月は 625 人の差が出た。差は、支払いが確定していない注文だけの顧客である。</p>
+      <div class="table">
+        <table>
+          <thead><tr><th>集計</th><th>数える顧客</th><th class="n">2026 年 10 月</th><th>照会するもの</th></tr></thead>
+          <tbody>
+            <tr><td>BI 集計</td><td>支払いが確定した注文の顧客</td><td class="n">12,480 人</td><td>ダッシュボード 4 本</td></tr>
+            <tr><td>AI 集計</td><td>作成されたすべての注文の顧客</td><td class="n">13,105 人</td><td>AI アシスタントの質問テンプレート 9 件</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section id="change">
+      <h2><span class="num">3</span>変更前と変更後（案 A）</h2>
+      <div class="compare">
+        <figure>
+          <h3>変更前: 定義が 2 か所にある</h3>
+        <svg viewBox="0 0 360 374" role="img" aria-label="変更前。注文データが BI 集計と AI 集計に直接入り、それぞれが別の定義を持つ。ダッシュボードは BI 集計を、AI アシスタントは AI 集計を照会する">
+          <defs><marker id="before-data" viewBox="0 0 8 8" refX="0" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L8 4L0 8Z"/></marker><marker id="before-query" viewBox="0 0 8 8" refX="0" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head-query" d="M0 0L8 4L0 8Z"/></marker></defs>
+          <path class="edge-data" marker-end="url(#before-data)" d="M150 58V129H85V192"/>
+          <path class="edge-data" marker-end="url(#before-data)" d="M210 58V129H275V192"/>
+          <path class="edge-query" marker-end="url(#before-query)" d="M85 320V268"/>
+          <path class="edge-query" marker-end="url(#before-query)" d="M275 320V268"/>
+          <g data-node="注文データ" transform="translate(110 10)"><rect class="box" width="140" height="48" rx="4"/><text x="70" y="29">注文データ</text></g>
+          <g data-node="BI 集計" transform="translate(10 200)" class="focus"><rect class="box" width="150" height="60" rx="4"/><text x="75" y="25">BI 集計</text><text class="sub" x="75" y="45">定義: 支払い確定</text></g>
+          <g data-node="AI 集計" transform="translate(200 200)" class="focus"><rect class="box" width="150" height="60" rx="4"/><text x="75" y="25">AI 集計</text><text class="sub" x="75" y="45">定義: すべての注文</text></g>
+          <g data-node="ダッシュボード" transform="translate(10 320)"><rect class="box" width="150" height="44" rx="4"/><text x="75" y="27">ダッシュボード</text></g>
+          <g data-node="AI アシスタント" transform="translate(200 320)"><rect class="box" width="150" height="44" rx="4"/><text x="75" y="27">AI アシスタント</text></g>
+        </svg>
+        </figure>
+        <figure>
+          <h3>変更後: 定義が 1 か所になる</h3>
+        <svg viewBox="0 0 360 374" role="img" aria-label="変更後。注文データが共通の指標定義に入り、BI 集計と AI 集計が同じ定義を使う。ダッシュボードは BI 集計を、AI アシスタントは AI 集計を照会する">
+          <defs><marker id="after-data" viewBox="0 0 8 8" refX="0" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0 0L8 4L0 8Z"/></marker><marker id="after-query" viewBox="0 0 8 8" refX="0" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head-query" d="M0 0L8 4L0 8Z"/></marker></defs>
+          <path class="edge-data" marker-end="url(#after-data)" d="M180 58V88"/>
+          <path class="edge-data" marker-end="url(#after-data)" d="M150 156V178H85V192"/>
+          <path class="edge-data" marker-end="url(#after-data)" d="M210 156V178H275V192"/>
+          <path class="edge-query" marker-end="url(#after-query)" d="M85 320V268"/>
+          <path class="edge-query" marker-end="url(#after-query)" d="M275 320V268"/>
+          <g data-node="注文データ" transform="translate(110 10)"><rect class="box" width="140" height="48" rx="4"/><text x="70" y="29">注文データ</text></g>
+          <g data-node="共通の指標定義" transform="translate(110 96)" class="focus"><rect class="box" width="140" height="60" rx="4"/><text x="70" y="25">共通の指標定義</text><text class="sub" x="70" y="45">支払い確定の顧客</text></g>
+          <g data-node="BI 集計" transform="translate(10 200)"><rect class="box" width="150" height="60" rx="4"/><text x="75" y="25">BI 集計</text><text class="sub" x="75" y="45">共通の定義を使う</text></g>
+          <g data-node="AI 集計" transform="translate(200 200)"><rect class="box" width="150" height="60" rx="4"/><text x="75" y="25">AI 集計</text><text class="sub" x="75" y="45">共通の定義を使う</text></g>
+          <g data-node="ダッシュボード" transform="translate(10 320)"><rect class="box" width="150" height="44" rx="4"/><text x="75" y="27">ダッシュボード</text></g>
+          <g data-node="AI アシスタント" transform="translate(200 320)"><rect class="box" width="150" height="44" rx="4"/><text x="75" y="27">AI アシスタント</text></g>
+        </svg>
+        </figure>
+      </div>
+      <ul class="legend">
+        <li><svg viewBox="0 0 40 12" aria-hidden="true"><path class="edge-data" d="M0 6H32"/><path class="head" d="M32 2L40 6L32 10Z"/></svg>データの移動</li>
+        <li><svg viewBox="0 0 40 12" aria-hidden="true"><path class="edge-query" d="M0 6H32"/><path class="head-query" d="M32 2L40 6L32 10Z"/></svg>照会（照会する側から相手へ）</li>
+        <li><svg viewBox="0 0 40 12" aria-hidden="true"><g class="focus"><rect class="box" x="2" y="1" width="36" height="10"/></g></svg>定義のある場所</li>
+      </ul>
+      <div class="table">
+        <table>
+          <thead><tr><th>要素</th><th>変更前</th><th>変更後</th></tr></thead>
+          <tbody>
+            <tr><td>共通の指標定義</td><td>無い</td><td>支払いが確定した注文の顧客を数える定義を持つ</td></tr>
+            <tr><td>BI 集計</td><td>自分の定義で数える</td><td>共通の定義を使う。数え方は同じ</td></tr>
+            <tr><td>AI 集計</td><td>自分の定義で数える</td><td>共通の定義を使う。支払いが確定していない注文を数えなくなる</td></tr>
+            <tr><td>ダッシュボード・AI アシスタント</td><td>それぞれの集計を照会する</td><td>変わらない</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section id="options">
+      <h2><span class="num">4</span>案の比較</h2>
+      <div class="table">
+        <table>
+          <thead><tr><th>見る点</th><th>案 A: 共通の指標定義を置く</th><th>案 B: 注記だけにする</th></tr></thead>
+          <tbody>
+            <tr><td>同じ質問への答え</td><td>1 つの数になる</td><td>2 つの数が残る</td></tr>
+            <tr><td>変えるもの</td><td>2 つの集計の手前に定義を足す</td><td>画面と回答に、定義の違いを注記する</td></tr>
+            <tr><td>移行の工数</td><td>未確認</td><td>未確認</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section id="unknown">
+      <h2><span class="num">5</span>未確認のこと</h2>
+      <ul>
+        <li>案 A の移行の工数。見積もっていない</li>
+        <li>AI 集計の過去の数値を計算し直すか。決まっていない</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
