@@ -7,16 +7,19 @@ Claude Code 用の個人のハーネス。規範と skill を plugin マーケ�
 ## 構成
 
 - `.claude-plugin/marketplace.json` — マーケットプレイス `halkn`。plugin のマニフェストはここのエントリだけ
-- `plugins/craft/` — 唯一の plugin。`rules.md`（短い共通規範）、`hooks/hooks.json`（SessionStart と SubagentStart で `rules.md` を渡す。SubagentStart は `hooks/subagent-rules.sh` が JSON に包む）、`skills/mode/`（明示起動だけの Mode と、その playbook）、`skills/no-comments/`（明示起動だけのコメントの見直し）、`skills/reflect/`（明示起動だけの会話の振り返り）、`skills/no-prose/`（明示起動だけのエージェント向けの文章の棚卸し）、`references/`（Mode と no-comments が読む開発の原則。常駐させない）、`evals/`（規範の eval と、`evals/mode/`・`evals/no-comments/`・`evals/reflect/`・`evals/no-prose/` の skill の eval）
+- `plugins/craft/` — 開発に使う plugin。`rules.md`（短い共通規範）、`hooks/hooks.json`（SessionStart と SubagentStart で `rules.md` を渡す。SubagentStart は `hooks/subagent-rules.sh` が JSON に包む）、`skills/mode/`（明示起動だけの Mode と、その playbook）、`skills/no-comments/`（明示起動だけのコメントの見直し）、`skills/reflect/`（明示起動だけの会話の振り返り）、`skills/no-prose/`（明示起動だけのエージェント向けの文章の棚卸し）、`references/`（Mode と no-comments が読む開発の原則。常駐させない）、`evals/`（規範の eval と、`evals/mode/`・`evals/no-comments/`・`evals/reflect/`・`evals/no-prose/` の skill の eval）
+- `plugins/studio/` — 資料を作る、明示起動専用の plugin。規範と hook は持たず、入口は `skills/create/`（`/studio:create`）だけ。見た目と図の基準・CSS・作例・表示の検査は skill の中に置く。`evals/create/` に eval と、それを回す `run.sh` がある
 - `docs/design.md` — ハーネスの設計。構成・規範・skill を変える前に読む
 - `scripts/check-plugins.py` — `claude plugin validate` が見ない構成の検査（項目と理由は冒頭）。テストは `scripts/test_check_plugins.py`
+- `scripts/test_check_display.py` — studio の表示の検査と作例のテスト
 - `README.md` — 利用者向けの入れ方
 
-plugin 名 `craft` とマーケットプレイス名 `halkn` は、利用者の `enabledPlugins` に `craft@halkn` の形で残るので変えない。plugin を分ける基準は `docs/design.md` にある。
+plugin 名 `craft`・`studio` とマーケットプレイス名 `halkn` は、利用者の `enabledPlugins` に `craft@halkn` の形で残るので変えない。plugin を分ける基準は `docs/design.md` にある。
 
 ## plugin の作り方の基準
 
 - plugin は `plugins/<name>/.claude-plugin/plugin.json` も `version` も持たず、マーケットプレイスのエントリを `strict: false` にする。コンポーネントは既定の置き場所（`skills/`・`hooks/hooks.json`・`evals/`）に置き、エントリで指定しない。理由は `scripts/check-plugins.py` の冒頭にある
+- 明示起動専用の plugin は、`scripts/check-plugins.py` の `EXPLICIT_ONLY` に名前を足す。`rules.md` と hook を置かず、すべての skill に `disable-model-invocation: true` を付ける
 - 外部の資料を参考にしたら著作権表示を置く。skill なら skill の中（`references/LICENSE-*` か `LICENSES/`）、skill の外のファイル（`plugins/craft/references/` など）なら同じディレクトリの `LICENSE-*`
 
 ## 規範（`plugins/<name>/rules.md`）
@@ -46,6 +49,8 @@ PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --sca
   - 非劣化（規範が関係しない通常の依頼）: 規範ありの arm で、頼まれていない工程の持ち込みが 0 件なら合格。持ち込みと数えるものは grader を書く前に列挙する
 - 行動の規範には、両方の arm で通る grader（ファイルができたことなど）を入れない（Δ が薄まる）。境界と非劣化の grader は違反を数えるので、両方で通ってよい
 - `llm` grader で採点するケースは判定がぶれるので、結論は保留扱いにする
+
+studio の eval は `plugins/studio/evals/create/run.sh` で回す（回し方と判定の基準は同じディレクトリの `README.md`）。
 
 skill が `skills/<name>/evals/evals.json` を持つときは skill-creator の形式で置き、`skill-creator:skill-creator` で回す。`claude plugin eval` はこれを読まない。
 

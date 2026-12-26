@@ -17,6 +17,18 @@
       "homepage": "https://github.com/halkn/agent-harness",
       "repository": "https://github.com/halkn/agent-harness",
       "license": "MIT"
+    },
+    {
+      "name": "studio",
+      "source": "./plugins/studio",
+      "strict": false,
+      "description": "/studio:create で起動したときだけ、設計のレビュー・進捗の報告・システムの説明に使う日本語の資料を、図の入った 1 つの HTML ファイルで作る。規範と hook は持たない",
+      "author": {
+        "name": "halkn"
+      },
+      "homepage": "https://github.com/halkn/agent-harness",
+      "repository": "https://github.com/halkn/agent-harness",
+      "license": "MIT"
     }
   ]
 }
