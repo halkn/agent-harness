@@ -194,7 +194,8 @@ def check_subagent_rules_output(root: Path, plugin_dir: Path) -> list[str]:
         ["sh", script],
         env={**os.environ, "CLAUDE_PLUGIN_ROOT": str(plugin_dir)},
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     if result.returncode != 0:
         return [f"{rel}: 終了コード {result.returncode}: {result.stderr.strip()}"]
@@ -204,6 +205,8 @@ def check_subagent_rules_output(root: Path, plugin_dir: Path) -> list[str]:
         event = output["hookSpecificOutput"]["hookEventName"]
     except (json.JSONDecodeError, KeyError, TypeError) as e:
         return [f"{rel}: 出力が hookSpecificOutput.additionalContext を持つ JSON ではない: {e}"]
+    if not isinstance(context, str):
+        return [f"{rel}: additionalContext が文字列ではない: {context!r}"]
     errors = []
     if event != "SubagentStart":
         errors.append(f"{rel}: hookEventName が SubagentStart ではない: {event!r}")

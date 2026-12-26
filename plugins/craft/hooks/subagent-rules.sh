@@ -7,7 +7,7 @@ set -eu
 awk '
 BEGIN { printf "{\"hookSpecificOutput\":{\"hookEventName\":\"SubagentStart\",\"additionalContext\":\"" }
 {
-  gsub(/\\/, "\\\\")
+  gsub(/\\/, "&&")
   gsub(/"/, "\\\"")
   gsub(/\t/, "\\t")
   gsub(/\r/, "\\r")

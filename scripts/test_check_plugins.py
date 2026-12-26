@@ -260,8 +260,13 @@ def test_rules_hook_in_later_group(repo, name):
     assert check_plugins.check(repo) == []
 
 
+@pytest.mark.parametrize("posix", [False, True], ids=["default", "posixly-correct"])
 @pytest.mark.parametrize("name", PLUGINS)
-def test_subagent_rules_with_characters_to_escape(repo, name):
+def test_subagent_rules_with_characters_to_escape(repo, name, posix, monkeypatch):
+    # awk は POSIXLY_CORRECT の有無で gsub の置換文字列のバックスラッシュの解釈を変える。
+    monkeypatch.delenv("POSIXLY_CORRECT", raising=False)
+    if posix:
+        monkeypatch.setenv("POSIXLY_CORRECT", "1")
     write(repo / "plugins" / name / "rules.md", '# 規範\n\n- `"引用"` と \\ と\tタブ\n')
     assert check_plugins.check(repo) == []
 
@@ -279,8 +284,9 @@ def test_subagent_rules_script_missing(repo, name):
         ("echo '# 規範'\n", "JSON ではない"),
         ("""printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"古い規範\\n"}}'\n""", "一致しない"),
         ("""printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"# 規範\\n"}}'\n""", "SubagentStart ではない"),
+        ("""printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":null}}'\n""", "文字列ではない"),
     ],
-    ids=["fails", "plain-text", "stale-context", "wrong-event"],
+    ids=["fails", "plain-text", "stale-context", "wrong-event", "context-not-string"],
 )
 @pytest.mark.parametrize("name", PLUGINS)
 def test_subagent_rules_script_output_wrong(repo, name, script, expected):
