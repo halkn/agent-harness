@@ -1,4 +1,5 @@
 """studio の表示の検査を、ブラウザの代わりの playwright-cli で確かめる。実際のブラウザでの測定は見ない。"""
+import json
 import os
 import re
 import subprocess
@@ -20,6 +21,10 @@ with log.open("a") as f:
 mode = os.environ.get("FAKE_MODE", "ok")
 if mode == "no-browser" and args[0] == "open":
     sys.exit("browser is not installed")
+if any(a.startswith("file:") for a in args):
+    print('### Error\\nAccess to "file:" protocol is blocked.')
+if mode == "no-shots" and args[0] == "screenshot":
+    sys.exit("cannot write")
 if args[:2] == ["--raw", "eval"]:
     calls = [json.loads(line) for line in log.read_text().splitlines()]
     width = int([c for c in calls if c[0] == "resize"][-1][1])
@@ -41,13 +46,13 @@ def display(tmp_path: Path):
     page = tmp_path / "page.html"
     page.write_text("<p>x</p>", encoding="utf-8")
 
-    def run(mode: str | None = "ok", target: Path = page) -> subprocess.CompletedProcess:
+    def run(mode: str | None = "ok", target: Path = page, *options: str) -> subprocess.CompletedProcess:
         if mode is not None:
             fake = bin_dir / "playwright-cli"
             fake.write_text(FAKE.format(python=sys.executable), encoding="utf-8")
             fake.chmod(0o755)
         env = {**os.environ, "PATH": str(bin_dir), "FAKE_LOG": str(tmp_path / "log"), "FAKE_MODE": mode or ""}
-        return subprocess.run([sys.executable, SCRIPT, target], capture_output=True, text=True, env=env)
+        return subprocess.run([sys.executable, SCRIPT, *options, target], capture_output=True, text=True, env=env)
 
     return run
 
@@ -56,6 +61,21 @@ def test_no_overflow(display):
     result = display()
     assert result.returncode == 0, result.stderr
     assert result.stdout.count("OK") == 4
+
+
+def test_page_content_is_passed_to_browser(display, tmp_path):
+    page = tmp_path / "quoted.html"
+    page.write_text('<p title="a">`${x}` \\ 日本語</p>\n', encoding="utf-8")
+    assert display(target=page).returncode == 0
+    calls = [json.loads(line) for line in (tmp_path / "log").read_text().splitlines()]
+    code = next(c[-1] for c in calls if "run-code" in c)
+    assert json.loads(re.search(r"setContent\((.*)\)$", code)[1]) == page.read_text(encoding="utf-8")
+
+
+def test_screenshot_failure_does_not_hide_result(display, tmp_path):
+    result = display("no-shots", tmp_path / "page.html", "--shots", str(tmp_path / "shots"))
+    assert result.returncode == 0
+    assert "スクリーンショット" in result.stderr
 
 
 def test_overflow_names_width_and_element(display):

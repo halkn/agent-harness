@@ -82,17 +82,27 @@ def measure(cli: list[str], width: int, scheme: str) -> dict:
     return result
 
 
+def save_shot(cli: list[str], file: Path) -> None:
+    file.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        run([*cli, "screenshot", "--full-page", f"--filename={file}"])
+    except Unverified as e:
+        print(f"スクリーンショットを撮れない: {file.name}: {e}", file=sys.stderr)
+
+
 def check(path: Path, shots: Path | None) -> bool:
     cli = [*find_command(), f"-s=studio-{os.getpid()}"]
     ok = True
     try:
-        run([*cli, "open", path.resolve().as_uri()])
+        run([*cli, "open"])
+        # playwright-cli の既定は file: を開かせない。制限を外さず、読んだ中身を空のページに渡す。
+        content = json.dumps(path.read_text(encoding="utf-8"))
+        run([*cli, "--raw", "run-code", f"async page => await page.setContent({content})"])
         for width in WIDTHS:
             for scheme in SCHEMES:
                 result = measure(cli, width, scheme)
                 if shots:
-                    shots.mkdir(parents=True, exist_ok=True)
-                    run([*cli, "screenshot", "--full-page", f"--filename={shots / f'{path.stem}-{width}-{scheme}.png'}"])
+                    save_shot(cli, shots / f"{path.stem}-{width}-{scheme}.png")
                 if result["scroll"] > result["width"] or result["over"]:
                     ok = False
                     detail = ", ".join(result["over"]) or f"scrollWidth={result['scroll']}"
