@@ -28,6 +28,6 @@ jobs:
         # 版を固定しないので、ロックファイルを求める規則は当てない。
         # arbitre ignore=adhoc-packages
         run: npm install -g @anthropic-ai/claude-code@stable
-      # 検査の中身は prek.toml にある。
+      # 検査の中身は scripts/check.py にある。
       - name: Run all checks
-        run: uv run --locked prek run --all-files
+        run: uv run --locked scripts/check.py

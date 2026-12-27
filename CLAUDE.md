@@ -14,9 +14,9 @@ Claude Code 用の個人のハーネス。規範と skill を plugin マーケ�
   - `evals/` — 規範の eval と、skill ごとの eval
 - `plugins/studio/` — 資料を作る、明示起動専用の plugin。規範と hook は持たず、入口は `skills/create/`（`/studio:create`）だけ。見た目と図の基準・CSS・作例・表示の検査は skill の中に置く。`evals/create/` に eval と、それを回す `run.sh` がある
 - `docs/design.md` — ハーネスの設計。構成・規範・skill を変える前に読む
+- `scripts/check.py` — 検査の定義と実行。ツールの版は `pyproject.toml`。テストは `scripts/test_check.py`
 - `scripts/check-plugins.py` — `claude plugin validate` が見ない構成の検査（項目と理由は冒頭）。テストは `scripts/test_check_plugins.py`
 - `scripts/validate-plugins.py` — `claude plugin validate` をマーケットプレイスと plugin ごとに回す
-- `prek.toml` — 検査の定義。ツールの版は `pyproject.toml`
 - `scripts/test_check_display.py` — studio の表示の検査と作例のテスト
 - `README.md` — 利用者向けの入れ方
 
@@ -45,19 +45,17 @@ plugin 名 `craft`・`studio` とマーケットプレイス名 `halkn` は、�
 
 ## CI
 
-検査の定義は `prek.toml` だけに置く。CI（`.github/workflows/ci.yml`）も手元も同じコマンドで全部を回す:
+検査の定義は `scripts/check.py` だけに置く。CI（`.github/workflows/ci.yml`）も手元も同じコマンドで全部を回す:
 
 ```bash
-uv run --locked prek run --all-files
-uv run --locked prek run --all-files <id> # 1 つだけ回す。id は prek.toml にある
+uv run --locked scripts/check.py
+uv run --locked scripts/check.py <id> # 1 つだけ回す。id は scripts/check.py にある
 ```
 
-- `--all-files` を省かない。省くと、未ステージの変更を退避して前の内容を検査する
-- 検査を足す・変えるときは `prek.toml` を直し、`ci.yml` には書かない
+- 検査を足す・変えるときは `scripts/check.py` を直し、`ci.yml` には書かない
 - ツールの版は `pyproject.toml` で固定する。グローバルに入れた別の版で結果を判断しない。`claude` だけは固定せず、手元では入っているもの、CI では stable の版を使う
-- `claude-plugin-validate` は、Claude の Bash の sandbox で `claude` が動かず落ちる。CI の結果で見るか、`! uv run --locked prek run --all-files` で利用者に頼む
-- Claude の Bash の sandbox から pypi.org に届かず落ちることがある。`UV_OFFLINE=1` を付けてキャッシュで回し、キャッシュに無ければ `! uv run --locked prek run --all-files` で利用者に頼む
-- `prek install` を実行しない。`core.hooksPath` を設定した端末では、共有の hook 置き場に書き込み、既にある `pre-push` を `.legacy` に退避させるので、ほかのリポジトリにも効く
+- `claude-plugin-validate` は、Claude の Bash の sandbox で `claude` が動かず落ちる。CI の結果で見るか、`! uv run --locked scripts/check.py` で利用者に頼む
+- Claude の Bash の sandbox から pypi.org に届かず落ちることがある。`UV_OFFLINE=1` を付けてキャッシュで回し、キャッシュに無ければ `! uv run --locked scripts/check.py` で利用者に頼む
 - commit の前に、shellscript は `uv run shuck format <file>`、YAML と Markdown の中の YAML は `uv run ryl format --markdown .` で整形する
 - `uses:` は `actions/*` も含めて 40 桁のコミット SHA で固定し、`# vX.Y.Z` の形で完全な版のタグを添える（タグは付け替えられる）。SHA は `git ls-remote --tags https://github.com/<owner>/<repo>.git` の、注釈付きタグなら `^{}` の行の値
 - 積んだ PR の base を `main` に変えても CI は動き直さない（`pull_request` の既定の種類に base の変更が無い）。`git fetch origin` の後、`git merge-tree --write-tree origin/main <head>` が CI の通った head の tree（`git rev-parse '<head>^{tree}'`）と同じなら、CI を動かし直さなくてよい（merge は指示されたときだけ）
