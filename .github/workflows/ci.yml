@@ -19,8 +19,9 @@ jobs:
         with:
           persist-credentials: false
       # 版は固定しない。stable は latest より遅れて出る。npm はランナーに入っているものを使う。
+      # claude には postinstall がある。npm 12 は、許可していない依存のスクリプトを止める。
       - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code@stable
+        run: npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@stable
       # pnpm/setup は Node を lockfile の版でなく package.json の範囲で入れるので、pnpm だけを入れる action を使う。
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:

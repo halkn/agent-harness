@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { parse } from "yaml";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -64,6 +64,15 @@ test("規範と hook を持つのは、常駐させる plugin だけ", () => {
   assert.deepEqual(resident.map((plugin) => basename(plugin)), RESIDENT);
 });
 
+function install(t: TestContext, plugin: string, rules: string): string {
+  // パスに空白を入れ、hook のコマンドの引用符が外れたら落ちるようにする。
+  const copy = mkdtempSync(join(tmpdir(), "plugin "));
+  t.after(() => rmSync(copy, { recursive: true }));
+  cpSync(join(plugin, "hooks"), join(copy, "hooks"), { recursive: true });
+  writeFileSync(join(copy, "rules.md"), rules);
+  return copy;
+}
+
 function hookOutput(plugin: string, event: string, env = {}): string {
   const groups = JSON.parse(read(plugin, "hooks/hooks.json")).hooks[event];
   const command = groups?.[0]?.hooks?.[0]?.command;
@@ -84,23 +93,21 @@ const subagentOutput = (rules: string) => ({
 for (const name of RESIDENT) {
   const plugin = join(ROOT, "plugins", name);
 
-  test(`${name}: rules.md がセッションと subagent の両方に全文届く`, () => {
+  test(`${name}: rules.md がセッションと subagent の両方に全文届く`, (t) => {
     const rules = read(plugin, "rules.md");
     // hook の出力の上限。超えると、先頭の preview とファイルのパスに置き換わる。
     assert.ok(rules.length <= 10_000, `rules.md が ${rules.length} 字ある`);
-    assert.equal(hookOutput(plugin, "SessionStart"), rules);
-    assert.deepEqual(JSON.parse(hookOutput(plugin, "SubagentStart")), subagentOutput(rules));
+    const installed = install(t, plugin, rules);
+    assert.equal(hookOutput(installed, "SessionStart"), rules);
+    assert.deepEqual(JSON.parse(hookOutput(installed, "SubagentStart")), subagentOutput(rules));
   });
 
   // awk は POSIXLY_CORRECT の有無で、gsub の置換文字列のバックスラッシュの解釈を変える。
   for (const env of [{}, { POSIXLY_CORRECT: "1" }]) {
     test(`${name}: subagent への JSON は、エスケープの要る文字も渡す ${JSON.stringify(env)}`, (t) => {
-      const copy = mkdtempSync(join(tmpdir(), "plugin-"));
-      t.after(() => rmSync(copy, { recursive: true }));
-      cpSync(join(plugin, "hooks"), join(copy, "hooks"), { recursive: true });
       const rules = '# 規範\n\n- `"引用"` と \\ と\tタブ\n';
-      writeFileSync(join(copy, "rules.md"), rules);
-      assert.deepEqual(JSON.parse(hookOutput(copy, "SubagentStart", env)), subagentOutput(rules));
+      const installed = install(t, plugin, rules);
+      assert.deepEqual(JSON.parse(hookOutput(installed, "SubagentStart", env)), subagentOutput(rules));
     });
   }
 }

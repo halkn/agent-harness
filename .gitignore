@@ -1,3 +1,5 @@
+# oxfmt と oxlint はユーザーの global gitignore を読まない。
+.claude/worktrees/
 .scratch/
 plugins/*/evals/results/
 __pycache__/

@@ -190,7 +190,7 @@ pstack は作った作業を別ベンダーのモデルに見直させる。agen
 | 検査を uv と Python で書く | 検査は回せるが、Python が残る。macOS の `python3` は古い版を指すことがあり、`uv run` を通さない呼び出しで踏む。`playwright-cli` が Node で動くので、Node はどのみち要る |
 | YAML を `ryl` で見る | x64 と arm64 の Linux 版は musl だけなのに libc を宣言しておらず、pnpm が glibc の環境に入れない。落としたいのは構文の壊れだけで、`yaml` で読めば分かる。書式は `oxfmt` で揃える |
 | 検査を Bun で回す | `playwright-cli` のための Node に加えて、Bun も要る |
-| シェルスクリプトを `shuck` で検査する | 配布するシェルは `subagent-rules.sh` だけで、出力をテストで見る。残りは eval の fixture で、壊れれば eval の run が失敗する |
+| シェルスクリプトを `shuck` で検査する | 配布するシェルは `subagent-rules.sh` だけで、出力をテストで見る。残りは eval の fixture と、eval を回す・集計するスクリプトで、壊れれば回したときに失敗する |
 
 ## 参照
 
