@@ -1,4 +1,4 @@
-# npm に無い検査ツールと、scripts/*.py の依存の版。ほかのツールの版は package.json にある。
+# 検査ツールと scripts/*.py の依存の版。検査の定義は prek.toml にある。
 [project]
 name = "agent-harness"
 version = "0"
@@ -7,8 +7,11 @@ requires-python = ">=3.12"
 [dependency-groups]
 dev = [
   "arbitre==3.1.0",
+  "prek==0.6.1",
   "pytest==9.2.0",
   "pyyaml==6.0.3",
+  "rumdl==0.4.2",
+  "ryl==0.30.0",
   "shuck-cli==0.1.1",
 ]
 

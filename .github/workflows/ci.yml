@@ -19,16 +19,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
-        with:
-          node-version: 22
-          package-manager-cache: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: 0.13.8
           enable-cache: false
-      - name: Install tools
-        run: npm ci
+      # 版は固定しない。stable は latest より遅れて出る。npm はランナーに入っているものを使う。
+      - name: Install Claude Code
+        # 版を固定しないので、ロックファイルを求める規則は当てない。
+        # arbitre ignore=adhoc-packages
+        run: npm install -g @anthropic-ai/claude-code@stable
       # 検査の中身は prek.toml にある。
       - name: Run all checks
-        run: npm run check
+        run: uv run --locked prek run --all-files

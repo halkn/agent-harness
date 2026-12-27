@@ -1,8 +1,5 @@
-# 検査の定義はここだけに置く。CI も手元も npm run check で全部を回す。
+# 検査の定義はここだけに置く。CI も手元も uv run --locked prek run --all-files で全部を回す。
 # どれもリポジトリ全体を見る。変わったファイルだけを渡すと、CI と結果がずれる。
-
-# uv.lock が pyproject.toml とずれていたら、書き換えずに落とす。
-default_env = { UV_LOCKED = "1" }
 
 [[repos]]
 repo = "local"
@@ -11,7 +8,7 @@ repo = "local"
 id = "rumdl"
 name = "Markdown の lint"
 language = "system"
-entry = "npx --no-install rumdl check ."
+entry = "rumdl check ."
 pass_filenames = false
 always_run = true
 
@@ -19,7 +16,7 @@ always_run = true
 id = "shuck-check"
 name = "シェルの lint"
 language = "system"
-entry = "uv run shuck check ."
+entry = "shuck check ."
 pass_filenames = false
 always_run = true
 
@@ -27,7 +24,7 @@ always_run = true
 id = "shuck-format"
 name = "シェルの整形"
 language = "system"
-entry = "uv run shuck format --check ."
+entry = "shuck format --check ."
 pass_filenames = false
 always_run = true
 
@@ -36,7 +33,7 @@ always_run = true
 id = "ryl-check"
 name = "YAML の lint"
 language = "system"
-entry = "npx --no-install ryl check --markdown ."
+entry = "ryl check --markdown ."
 pass_filenames = false
 always_run = true
 
@@ -44,7 +41,7 @@ always_run = true
 id = "ryl-format"
 name = "YAML の整形"
 language = "system"
-entry = "npx --no-install ryl format --check --markdown ."
+entry = "ryl format --check --markdown ."
 pass_filenames = false
 always_run = true
 
@@ -53,7 +50,7 @@ always_run = true
 id = "arbitre"
 name = "GitHub Actions の検査"
 language = "system"
-entry = "uv run arbitre --shellcheck= --pyflakes="
+entry = "arbitre --shellcheck= --pyflakes="
 pass_filenames = false
 always_run = true
 
@@ -61,7 +58,7 @@ always_run = true
 id = "check-plugins"
 name = "plugin の構成"
 language = "system"
-entry = "uv run python scripts/check-plugins.py"
+entry = "python scripts/check-plugins.py"
 pass_filenames = false
 always_run = true
 
@@ -69,7 +66,7 @@ always_run = true
 id = "pytest"
 name = "scripts のテスト"
 language = "system"
-entry = "uv run pytest -q scripts"
+entry = "pytest -q scripts"
 pass_filenames = false
 always_run = true
 
@@ -77,6 +74,6 @@ always_run = true
 id = "claude-plugin-validate"
 name = "claude plugin validate"
 language = "system"
-entry = "node scripts/validate-plugins.ts"
+entry = "python scripts/validate-plugins.py"
 pass_filenames = false
 always_run = true

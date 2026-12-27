@@ -1,7 +1,7 @@
 version: 2
 updates:
   # uses: をコミットSHAで固定した action を更新する。SHA の後ろの `# vX.Y.Z` コメントも一緒に書き換わる。
-  # action の入力で固定している uv と Node の版は対象外で、手で上げる。
+  # action の入力で固定している uv の版は対象外で、手で上げる。
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -15,19 +15,6 @@ updates:
           - '*'
     commit-message:
       prefix: ci
-  # package.json の検査ツールと Claude Code。
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-    groups:
-      npm:
-        patterns:
-          - '*'
-    commit-message:
-      prefix: build
   # pyproject.toml の検査ツールと scripts の依存。
   - package-ecosystem: uv
     directory: /
