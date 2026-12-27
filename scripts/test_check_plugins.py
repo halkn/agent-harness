@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.12"
-# dependencies = ["pytest==9.2.0"]
-# ///
 import importlib.util
 import json
 import subprocess

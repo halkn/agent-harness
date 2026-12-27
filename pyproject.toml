@@ -1,0 +1,16 @@
+# npm に無い検査ツールと、scripts/*.py の依存の版。ほかのツールの版は package.json にある。
+[project]
+name = "agent-harness"
+version = "0"
+requires-python = ">=3.12"
+
+[dependency-groups]
+dev = [
+  "arbitre==3.1.0",
+  "pytest==9.2.0",
+  "pyyaml==6.0.3",
+  "shuck-cli==0.1.1",
+]
+
+[tool.uv]
+package = false

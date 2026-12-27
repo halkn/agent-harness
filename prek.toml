@@ -1,0 +1,79 @@
+# 検査の定義はここだけに置く。CI も手元も npm run check で全部を回す。
+# どれもリポジトリ全体を見る。変わったファイルだけを渡すと、CI と結果がずれる。
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "rumdl"
+name = "Markdown の lint"
+language = "system"
+entry = "npx --no-install rumdl check ."
+pass_filenames = false
+always_run = true
+
+[[repos.hooks]]
+id = "shuck-check"
+name = "シェルの lint"
+language = "system"
+entry = "uv run --locked shuck check ."
+pass_filenames = false
+always_run = true
+
+[[repos.hooks]]
+id = "shuck-format"
+name = "シェルの整形"
+language = "system"
+entry = "uv run --locked shuck format --check ."
+pass_filenames = false
+always_run = true
+
+# --markdown が無いと Markdown の frontmatter を見ない。ryl-format は構文エラーを飛ばして 0 で終わる。
+[[repos.hooks]]
+id = "ryl-check"
+name = "YAML の lint"
+language = "system"
+entry = "npx --no-install ryl check --markdown ."
+pass_filenames = false
+always_run = true
+
+[[repos.hooks]]
+id = "ryl-format"
+name = "YAML の整形"
+language = "system"
+entry = "npx --no-install ryl format --check --markdown ."
+pass_filenames = false
+always_run = true
+
+# shellcheck と pyflakes は、入っている端末でだけ指摘が増えるので使わない。
+[[repos.hooks]]
+id = "arbitre"
+name = "GitHub Actions の検査"
+language = "system"
+entry = "uv run --locked arbitre --shellcheck= --pyflakes="
+pass_filenames = false
+always_run = true
+
+[[repos.hooks]]
+id = "check-plugins"
+name = "plugin の構成"
+language = "system"
+entry = "uv run --locked python scripts/check-plugins.py"
+pass_filenames = false
+always_run = true
+
+[[repos.hooks]]
+id = "pytest"
+name = "scripts のテスト"
+language = "system"
+entry = "uv run --locked pytest -q scripts"
+pass_filenames = false
+always_run = true
+
+[[repos.hooks]]
+id = "claude-plugin-validate"
+name = "claude plugin validate"
+language = "system"
+entry = "node scripts/validate-plugins.ts"
+pass_filenames = false
+always_run = true

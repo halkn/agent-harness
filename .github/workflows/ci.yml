@@ -11,80 +11,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  rumdl:
+  # ruleset で必須チェックにする名前。変えるときは ruleset も変える。
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: rvben/rumdl@237760b9734bb27a55594226f9a5aa91eeb33d90  # v0.4.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
-          version: 0.4.2
-          report-type: annotations
-
-  shuck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Lint shell scripts
-        uses: ewhauser/shuck-action@9cadfc28756c064e2069d58dda7ce83ad7cb8152  # v1.0.0
-        with:
-          shuck-version: 0.1.1
-      - name: Check shell script formatting
-        uses: ewhauser/shuck-action@9cadfc28756c064e2069d58dda7ce83ad7cb8152  # v1.0.0
-        with:
-          shuck-version: 0.1.1
-          mode: format
-          format-mode: diff
-
-  ryl:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      # action の版が ryl の版を固定する(version の既定値が action の版と同じ版)。
-      - uses: owenlamont/ryl-action@dcde2372477893a97407839dfa0576b6d9ebf0bd  # v0.30.0
-        with:
-          install-only: true
-      # --markdown が無いと Markdown の frontmatter を見ない。下の format は構文エラーを飛ばして 0 で終わる。
-      - name: Lint YAML
-        run: ryl check --markdown --format github .
-      - name: Check YAML formatting
-        run: ryl format --check --markdown --output-format github .
-
-  # claude plugin validate はマーケットプレイスの検証で skill を見ず、plugin の検証でも
-  # name とディレクトリ名の食い違いを通すので、check-plugins.py で補う。
-  plugins:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
+          node-version: 22
+          package-manager-cache: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: 0.13.8
           enable-cache: false
-      - name: Check plugin layout, skill frontmatter, rules length and rules hook
-        run: uv run scripts/check-plugins.py
-      - name: Test check-plugins.py
-        run: uv run --no-project --with-requirements scripts/check-plugins.py --with-requirements scripts/test_check_plugins.py pytest scripts
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
-        with:
-          node-version: 22
-      - name: Validate marketplace and plugins
-        env:
-          CLAUDE_CODE_VERSION: 2.1.337
-          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: 1
-        run: |
-          claude=(npx --yes "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}")
-          "${claude[@]}" plugin validate --strict .
-          # plugin.json の無いディレクトリでは skills・agents・commands だけを読み、
-          # どれも無いと manifest が無いとしてエラーにする。
-          for dir in plugins/*/; do
-            if [[ -d "${dir}skills" || -d "${dir}agents" || -d "${dir}commands" ]]; then
-              "${claude[@]}" plugin validate --strict "${dir}"
-            fi
-          done
+      - name: Install tools
+        run: npm ci
+      # 検査の中身は prek.toml にある。
+      - name: Run all checks
+        run: npm run check
