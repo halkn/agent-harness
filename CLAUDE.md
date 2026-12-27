@@ -14,21 +14,24 @@ Claude Code 用の個人のハーネス。規範と skill を plugin マーケ�
   - `evals/` — 規範の eval と、skill ごとの eval
 - `plugins/studio/` — 資料を作る、明示起動専用の plugin。規範と hook は持たず、入口は `skills/create/`（`/studio:create`）だけ。見た目と図の基準・CSS・作例・表示の検査は skill の中に置く。`evals/create/` に eval と、それを回す `run.sh` がある
 - `docs/design.md` — ハーネスの設計。構成・規範・skill を変える前に読む
-- `scripts/check-plugins.py` — `claude plugin validate` が見ない構成の検査（項目と理由は冒頭）。テストは `scripts/test_check_plugins.py`
-- `scripts/test_check_display.py` — studio の表示の検査と作例のテスト
+- `tests/` — 検査の定義。Node のテスト（`node:test`）として書き、`pnpm test` で回す
+  - `lint.test.ts` — 外部のコマンドで見る検査（`rumdl`・`ryl`・`claude plugin validate`）
+  - `plugins.test.ts` — `claude plugin validate` が見ない構成の検査。理由は各検査のコメントにある
+  - `check-display.test.ts` — studio の表示の検査と作例のテスト
 - `README.md` — 利用者向けの入れ方
 
 plugin 名 `craft`・`studio` とマーケットプレイス名 `halkn` は、利用者の `enabledPlugins` に `craft@halkn` の形で残るので変えない。plugin を分ける基準は `docs/design.md` にある。
 
 ## plugin の作り方の基準
 
-- plugin は `plugins/<name>/.claude-plugin/plugin.json` も `version` も持たず、マーケットプレイスのエントリを `strict: false` にする。コンポーネントは既定の置き場所（`skills/`・`hooks/hooks.json`・`evals/`）に置き、エントリで指定しない。理由は `scripts/check-plugins.py` の冒頭にある
-- 明示起動専用の plugin は、`scripts/check-plugins.py` の `EXPLICIT_ONLY` に名前を足す。`rules.md` と hook を置かず、すべての skill に `disable-model-invocation: true` を付ける
+- plugin は `plugins/<name>/.claude-plugin/plugin.json` も `version` も持たず、マーケットプレイスのエントリを `strict: false` にする。コンポーネントは既定の置き場所（`skills/`・`hooks/hooks.json`・`evals/`）に置き、エントリで指定しない。理由は `tests/plugins.test.ts` にある
+- skill はどの plugin でも明示起動だけにし、`disable-model-invocation: true` を付ける
+- 規範を常駐させる plugin は、`tests/plugins.test.ts` の `RESIDENT` に名前を足す。ほかの plugin には `rules.md` と hook を置かない
 - 外部の資料を参考にしたら著作権表示を置く。skill なら skill の中（`references/LICENSE-*` か `LICENSES/`）、skill の外のファイル（`plugins/craft/references/` など）なら同じディレクトリの `LICENSE-*`
 
 ## 規範（`plugins/<name>/rules.md`）
 
-- SessionStart hook の出力の上限に収める（`check-plugins.py` が plugin ごとに見る）
+- SessionStart hook の出力の上限に収める（`tests/plugins.test.ts` が plugin ごとに見る）
 - craft には個人の言語・ツールの好みを書かない。それは `~/.claude/CLAUDE.md` に置く
 - 秘密情報と個人を特定できる情報（メールアドレスなど）を書かない。このリポジトリは公開している
 - ローカルの端末に限る規範（sandbox・hook・dotfiles のツールの前提）は、クラウドセッションにも届くので、ここでなく dotfiles の CLAUDE.md に置く
@@ -43,24 +46,20 @@ plugin 名 `craft`・`studio` とマーケットプレイス名 `halkn` は、�
 
 ## CI
 
-`.github/workflows/ci.yml` が PR ごとに回す検査を、ローカルでは次で回す:
+検査の定義は `tests/` だけに置く。CI（`.github/workflows/ci.yml`）も手元も同じコマンドで全部を回す:
 
 ```bash
-uv run scripts/check-plugins.py
-uv run --no-project --with-requirements scripts/check-plugins.py --with-requirements scripts/test_check_plugins.py pytest scripts
-claude plugin validate --strict .
-for d in plugins/*/; do if [[ -d ${d}skills || -d ${d}agents || -d ${d}commands ]]; then claude plugin validate --strict "$d"; fi; done
-rumdl check .
-shuck check .
-shuck format --check .
-ryl check --markdown .
-ryl format --check --markdown .
+pnpm install
+pnpm test
+pnpm test --test-name-pattern=ryl # 名前に ryl を含む検査だけを回す
 ```
 
-- `claude plugin validate` の 2 行は、Claude の Bash の sandbox に `claude` が無く動かない。CI の結果で見るか、`! <command>` で利用者に頼む
-- `pytest` の行は、Claude の Bash の sandbox から pypi.org に届かず落ちることがある。`uv run --offline` にしてキャッシュで回し、キャッシュに無ければ `! <command>` で利用者に頼む
-- commit の前に、shellscript は `shuck format <file>`、YAML と Markdown の中の YAML は `ryl format --markdown .` で整形する
+- 検査を足す・変えるときは `tests/` を直し、`ci.yml` には書かない。コマンドで見る検査は `tests/lint.test.ts` に 1 行足す
+- ツールと Node の版は `package.json` と `pnpm-lock.yaml` で固定する。グローバルに入れた別の版で結果を判断しない。`claude` だけは固定せず、手元では入っているもの、CI では stable の版を使う
+- `package.json` を変えたら `! pnpm install` を利用者に頼む。Claude の Bash の sandbox からは、npm のレジストリにも pnpm の保存先にも届かない
+- `claude plugin validate` は、Claude の Bash の sandbox で `claude` が動かず落ちる。`pnpm test --test-skip-pattern=claude` で残りを回し、`claude` の分は CI の結果で見るか、`! pnpm test` で利用者に頼む
+- commit の前に、YAML と Markdown の中の YAML は `pnpm exec ryl format --markdown .` で整形する
 - `uses:` は `actions/*` も含めて 40 桁のコミット SHA で固定し、`# vX.Y.Z` の形で完全な版のタグを添える（タグは付け替えられる）。SHA は `git ls-remote --tags https://github.com/<owner>/<repo>.git` の、注釈付きタグなら `^{}` の行の値
 - 積んだ PR の base を `main` に変えても CI は動き直さない（`pull_request` の既定の種類に base の変更が無い）。`git fetch origin` の後、`git merge-tree --write-tree origin/main <head>` が CI の通った head の tree（`git rev-parse '<head>^{tree}'`）と同じなら、CI を動かし直さなくてよい（merge は指示されたときだけ）
-- Dependabot（`.github/dependabot.yml`）が上げるのは action だけ。action の入力で固定したツールの版（`rumdl` の `version`、`shuck-version`、`setup-uv` の `version`、`setup-node` の `node-version`）、`CLAUDE_CODE_VERSION`、`scripts/*.py` の inline metadata の依存は手で上げる。`ryl` は action の版で決まる
-- `.rumdl.toml`・`.ryl.toml`・`shuck.toml` はリポジトリに置く。どのツールもユーザーの設定とマージしないので、無いと CI とローカルで結果がずれる
+- Dependabot（`.github/dependabot.yml`）が action と `package.json` の依存の版を上げる。`ci.yml` の pnpm の版は手で上げる
+- `.rumdl.toml`・`.ryl.toml` はリポジトリに置く。どちらもユーザーの設定とマージしないので、無いと CI とローカルで結果がずれる

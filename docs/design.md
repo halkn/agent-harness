@@ -25,7 +25,7 @@ model -->|"結果を渡す"| check
 | 常駐規範 | 好み・環境・判断の既定値は、モデルが知り得ない | `plugins/craft/rules.md` |
 | skill | 検査スクリプト・資産・型、またはモデルが外しやすい形式や操作を運ぶ | `plugins/craft/skills/no-comments/`、`plugins/craft/skills/reflect/`、`plugins/craft/skills/no-prose/`、`plugins/studio/skills/create/` |
 | Mode | 開発を頼んだときだけ工程の順序と開発の原則を渡し、通常の会話には届けない | `plugins/craft/skills/mode/`、`plugins/craft/references/development-principles.md` |
-| 検査 | 自己申告でなく、機械で合否を出す | `scripts/check-plugins.py`、CI、`plugins/<name>/evals/` |
+| 検査 | 自己申告でなく、機械で合否を出す | `tests/`、CI、`plugins/<name>/evals/` |
 
 skill はスクリプト・資産・型か、モデルが外しやすい形式や操作（yomiyasu の呼び方、`az repos` の操作、issue の型など）を運ぶときに残す。手順の一般論だけでできた skill はあり・なしを eval で比べ、差が出なければ消す。
 
@@ -41,7 +41,7 @@ plugin は使うセッション（リポジトリ・人・場面）が違うと�
 
 例外として、作り直しを試すときは、旧版と同じマーケットプレイスに別の名前の plugin として置く。別の plugin にするのは、利用者が設定だけで切り替えと切り戻しをでき、コードの変更を要しないためである。両方を有効にすると規範が 2 つ届くので、同時には有効にしない。後継に移ったら旧版を消し、plugin を 1 つに戻す。
 
-`rules.md` は SessionStart hook と SubagentStart hook の両方で渡す。subagent の初期コンテキストに SessionStart の出力は入らないので、SessionStart だけでは subagent に操作の範囲が届かない。pstack は `worker.md` を kickoff の 1 行目で読ませるが、それは親が書き忘れれば届かないので、hook で必ず渡す。SubagentStart はプレーンテキストの出力を受け取らないため、`hooks/subagent-rules.sh` が `rules.md` を JSON に包んで出し、`scripts/check-plugins.py` がその出力と `rules.md` の一致を見る。開発の原則と playbook は常駐させないので、これまでどおり Mode が subagent への指示にパスを書く。
+`rules.md` は SessionStart hook と SubagentStart hook の両方で渡す。subagent の初期コンテキストに SessionStart の出力は入らないので、SessionStart だけでは subagent に操作の範囲が届かない。pstack は `worker.md` を kickoff の 1 行目で読ませるが、それは親が書き忘れれば届かないので、hook で必ず渡す。SubagentStart はプレーンテキストの出力を受け取らないため、`hooks/subagent-rules.sh` が `rules.md` を JSON に包んで出し、`tests/plugins.test.ts` がその出力と `rules.md` の一致を見る。開発の原則と playbook は常駐させないので、これまでどおり Mode が subagent への指示にパスを書く。
 
 `rules.md` はモデルへの指示で、権限の制御ではない。push 先・merge・保護設定・外部への送信の境界を規範に書いても、モデルが従うことに頼るだけである。止めなければならない操作は、ホスト側の権限（branch protection・ruleset・トークンの権限）と Claude Code の permission・sandbox で止める。規範はその内側で、依頼の範囲を推定で広げないための既定値として置く。
 
@@ -186,6 +186,10 @@ pstack は作った作業を別ベンダーのモデルに見直させる。agen
 | 領域ごとに plugin を増やす | 同じセッションで使う領域を分けても、両方を毎回有効にするだけになる |
 | pstack の `show-me-your-work`（長時間や無人の作業の判断のログ）を先に置く | 判断を後から追えなかった失敗の記録が無い。Mode は止める位置まで止まらずに進むが、その途中の判断を追えずに困ったことが2回記録されたら足す |
 | commit の前のレビュー以外の確かめる作業も、既定で別の subagent に回す | 費用がほぼ倍になる。モデルの系統が同じなので、分けても見落としは残る |
+| 検査を自作のスクリプトに書き、そのテストを別に持つ | 全部を回す・落ちたものだけ出す・1 つだけ回すはテストランナーが持つ。検査をテストとして直接書けば、検査のテストが要らない |
+| 検査を uv と Python で書く | 検査は回せるが、Python が残る。macOS の `python3` は古い版を指すことがあり、`uv run` を通さない呼び出しで踏む。`playwright-cli` が Node で動くので、Node はどのみち要る |
+| 検査を Bun で回す | `playwright-cli` のための Node に加えて、Bun も要る |
+| シェルスクリプトを `shuck` で検査する | 配布するシェルは `subagent-rules.sh` だけで、出力をテストで見る。残りは eval の fixture で、壊れれば eval の run が失敗する |
 
 ## 参照
 
