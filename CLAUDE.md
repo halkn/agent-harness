@@ -15,7 +15,7 @@ Claude Code 用の個人のハーネス。規範と skill を plugin マーケ�
 - `plugins/studio/` — 資料を作る、明示起動専用の plugin。規範と hook は持たず、入口は `skills/create/`（`/studio:create`）だけ。見た目と図の基準・CSS・作例・表示の検査は skill の中に置く。`evals/create/` に eval と、それを回す `run.sh` がある
 - `docs/design.md` — ハーネスの設計。構成・規範・skill を変える前に読む
 - `tests/` — 検査の定義。Node のテスト（`node:test`）として書き、`pnpm test` で回す
-  - `lint.test.ts` — 外部のコマンドで見る検査（`rumdl`・`oxfmt`・`claude plugin validate`）
+  - `lint.test.ts` — 外部のコマンドで見る検査（`rumdl`・`oxfmt`・`oxlint`・`claude plugin validate`）
   - `yaml.test.ts` — YAML と、Markdown の frontmatter の構文の検査
   - `plugins.test.ts` — `claude plugin validate` が見ない構成の検査。理由は各検査のコメントにある
   - `check-display.test.ts` — studio の表示の検査と作例のテスト

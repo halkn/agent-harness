@@ -17,6 +17,8 @@ const COMMANDS = [
   "rumdl check .",
   // 対象は .oxfmtrc.json で YAML だけに絞っている。
   "oxfmt --check",
+  // 既定のルールは警告なので、--deny-warnings が無いと 0 で終わる。
+  "oxlint --deny-warnings",
   // マーケットプレイスの検証は plugin の中の skill を見ないので、plugin ごとにも回す。
   "claude plugin validate --strict .",
   ...PLUGINS.map((name) => `claude plugin validate --strict plugins/${name}`),
