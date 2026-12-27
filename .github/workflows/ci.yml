@@ -15,14 +15,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # 版は固定しない。stable は latest より遅れて出る。npm はランナーに入っているものを使う。
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code@stable
       # pnpm/setup は Node を lockfile の版でなく package.json の範囲で入れるので、pnpm だけを入れる action を使う。
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115  # v6.1.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.30.1
       - name: Install Node and check tools

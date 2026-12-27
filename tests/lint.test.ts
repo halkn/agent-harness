@@ -15,9 +15,8 @@ const PLUGINS = readdirSync(join(ROOT, "plugins")).filter((name) =>
 
 const COMMANDS = [
   "rumdl check .",
-  // --markdown が無いと Markdown の frontmatter を見ない。ryl format は構文エラーを飛ばして 0 で終わる。
-  "ryl check --markdown .",
-  "ryl format --check --markdown .",
+  // 対象は .oxfmtrc.json で YAML だけに絞っている。
+  "oxfmt --check",
   // マーケットプレイスの検証は plugin の中の skill を見ないので、plugin ごとにも回す。
   "claude plugin validate --strict .",
   ...PLUGINS.map((name) => `claude plugin validate --strict plugins/${name}`),
