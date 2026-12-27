@@ -1,6 +1,9 @@
 # 検査の定義はここだけに置く。CI も手元も npm run check で全部を回す。
 # どれもリポジトリ全体を見る。変わったファイルだけを渡すと、CI と結果がずれる。
 
+# uv.lock が pyproject.toml とずれていたら、書き換えずに落とす。
+default_env = { UV_LOCKED = "1" }
+
 [[repos]]
 repo = "local"
 
@@ -16,7 +19,7 @@ always_run = true
 id = "shuck-check"
 name = "シェルの lint"
 language = "system"
-entry = "uv run --locked shuck check ."
+entry = "uv run shuck check ."
 pass_filenames = false
 always_run = true
 
@@ -24,7 +27,7 @@ always_run = true
 id = "shuck-format"
 name = "シェルの整形"
 language = "system"
-entry = "uv run --locked shuck format --check ."
+entry = "uv run shuck format --check ."
 pass_filenames = false
 always_run = true
 
@@ -50,7 +53,7 @@ always_run = true
 id = "arbitre"
 name = "GitHub Actions の検査"
 language = "system"
-entry = "uv run --locked arbitre --shellcheck= --pyflakes="
+entry = "uv run arbitre --shellcheck= --pyflakes="
 pass_filenames = false
 always_run = true
 
@@ -58,7 +61,7 @@ always_run = true
 id = "check-plugins"
 name = "plugin の構成"
 language = "system"
-entry = "uv run --locked python scripts/check-plugins.py"
+entry = "uv run python scripts/check-plugins.py"
 pass_filenames = false
 always_run = true
 
@@ -66,7 +69,7 @@ always_run = true
 id = "pytest"
 name = "scripts のテスト"
 language = "system"
-entry = "uv run --locked pytest -q scripts"
+entry = "uv run pytest -q scripts"
 pass_filenames = false
 always_run = true
 

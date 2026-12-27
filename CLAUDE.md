@@ -48,11 +48,12 @@ plugin 名 `craft`・`studio` とマーケットプレイス名 `halkn` は、�
 検査の定義は `prek.toml` だけに置く。CI（`.github/workflows/ci.yml`）も手元も同じコマンドで全部を回す:
 
 ```bash
-npm ci            # 最初と、package-lock.json が変わったとき
+npm ci                # 最初と、package-lock.json が変わったとき
 npm run check
-npx prek run <id> # 1 つだけ回す。id は prek.toml にある
+npm run check -- <id> # 1 つだけ回す。id は prek.toml にある
 ```
 
+- `npx prek run <id>` で回さない。`--all-files` が無いと、未ステージの変更を退避して前の内容を検査する
 - 検査を足す・変えるときは `prek.toml` を直し、`ci.yml` には書かない
 - ツールの版は `package.json`、npm に無いもの（arbitre・shuck）と Python の依存は `pyproject.toml` で固定する。グローバルに入れた別の版で結果を判断しない
 - `claude-plugin-validate` は、Claude の Bash の sandbox で `claude` が動かず落ちる。CI の結果で見るか、`! npm run check` で利用者に頼む
