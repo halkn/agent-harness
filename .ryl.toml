@@ -1,3 +1,5 @@
+exclude = ["pnpm-lock.yaml"]
+
 [lint.rules]
 anchors = "enable"
 colons = "enable"

@@ -1,7 +1,7 @@
 version: 2
 updates:
   # uses: をコミットSHAで固定した action を更新する。SHA の後ろの `# vX.Y.Z` コメントも一緒に書き換わる。
-  # ツールの版を action の入力で固定しているもの(rumdl の version、shuck-version など)は対象外で、手で上げる。
+  # action の入力で固定している pnpm の版は対象外で、手で上げる。
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -15,3 +15,16 @@ updates:
           - '*'
     commit-message:
       prefix: ci
+  # package.json の検査ツールと依存。pnpm も npm の指定で更新される。
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: build
