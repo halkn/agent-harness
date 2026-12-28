@@ -1,7 +1,7 @@
 version: 2
 updates:
   # uses: をコミットSHAで固定した action を更新する。SHA の後ろの `# vX.Y.Z` コメントも一緒に書き換わる。
-  # ツールの版を action の入力で固定しているもの(rumdl の version、shuck-version など)は対象外で、手で上げる。
+  # ツールの版を action の入力で固定しているもの(shuck-version、setup-uv の version など)は対象外で、手で上げる。
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -11,6 +11,19 @@ updates:
       default-days: 7
     groups:
       github-actions:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: ci
+  # package.json の依存(rumdl、ryl)と bun.lock を更新する。packageManager の Bun の版は対象外で、手で上げる。
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      bun:
         patterns:
           - '*'
     commit-message:

@@ -11,16 +11,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  rumdl:
+  # rumdl と ryl を、package.json と bun.lock の版で回す。Bun の版は setup-bun が packageManager から読む。
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: rvben/rumdl@237760b9734bb27a55594226f9a5aa91eeb33d90  # v0.4.2
-        with:
-          version: 0.4.2
-          report-type: annotations
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+      - name: Install dependencies
+        run: bun ci
+      - name: Verify Markdown and YAML
+        run: bun run --bun verify
 
   shuck:
     runs-on: ubuntu-latest
@@ -38,22 +40,6 @@ jobs:
           shuck-version: 0.1.1
           mode: format
           format-mode: diff
-
-  ryl:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      # action の版が ryl の版を固定する(version の既定値が action の版と同じ版)。
-      - uses: owenlamont/ryl-action@dcde2372477893a97407839dfa0576b6d9ebf0bd  # v0.30.0
-        with:
-          install-only: true
-      # --markdown が無いと Markdown の frontmatter を見ない。下の format は構文エラーを飛ばして 0 で終わる。
-      - name: Lint YAML
-        run: ryl check --markdown --format github .
-      - name: Check YAML formatting
-        run: ryl format --check --markdown --output-format github .
 
   # claude plugin validate はマーケットプレイスの検証で skill を見ず、plugin の検証でも
   # name とディレクトリ名の食い違いを通すので、check-plugins.py で補う。

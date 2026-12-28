@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "verify": "bun run --sequential --no-exit-on-error check:bun check:markdown check:yaml check:yaml-format",
+    "check:bun": "bun scripts/check-bun-version.ts",
+    "check:markdown": "bun node_modules/.bin/rumdl check .",
+    "check:yaml": "bun node_modules/.bin/ryl check --markdown .",
+    "check:yaml-format": "bun node_modules/.bin/ryl format --check --markdown .",
+    "fix:yaml-format": "bun node_modules/.bin/ryl format --markdown ."
+  },
+  "devDependencies": {
+    "@owenlamont/ryl": "0.31.0",
+    "rumdl": "0.4.4"
+  }
+}
