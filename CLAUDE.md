@@ -59,7 +59,7 @@ for d in plugins/*/; do if [[ -d ${d}skills || -d ${d}agents || -d ${d}commands 
 
 - Bun のほかに `shuck`・`uv`・`claude` が要る。Bun は `package.json` の `packageManager` の版を使う。違う版だと `verify` が落ちる
 - `verify` の中身は 1 つずつ回せる（`bun run check:markdown`・`check:yaml`・`check:yaml-format`）。PR の行に注釈は付かないので、違反は CI の `verify` ジョブのログで見る
-- `package.json` の scripts は、CLI を名前でなく `bun node_modules/.bin/<名前>` で呼ぶ。`--bun` は `/tmp` に `node` の symlink を作るが、Claude の Bash の sandbox はそれを止め、`node` が無いと落ちる
+- PATH に `node` が無い端末では、`verify` と `fix:yaml-format` は Claude の Bash の sandbox で `env: node: No such file or directory` になる。`rumdl` と `ryl` は `node` で起動する CLI で、`--bun` が代わりに `/private/tmp/bun-node-*` に作る symlink を sandbox が止めるため。`! bun run --bun verify` で利用者に頼むか、CI の結果で見る
 - `bun ci` と `bun install` は、Claude の Bash の sandbox から npm のレジストリに届かない。`! bun ci` で利用者に頼む
 - `claude plugin validate` の 2 行は、Claude の Bash の sandbox に `claude` が無く動かない。CI の結果で見るか、`! <command>` で利用者に頼む
 - `pytest` の行は、Claude の Bash の sandbox から pypi.org に届かず落ちることがある。`uv run --offline` にしてキャッシュで回し、キャッシュに無ければ `! <command>` で利用者に頼む
