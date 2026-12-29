@@ -11,49 +11,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  rumdl:
+  # rumdl・ryl・shuck を、package.json と pnpm-lock.yaml の版で回す。pnpm の版は pnpm/setup が
+  # packageManager から読み、lockfile の通りに install まで済ませる。
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: rvben/rumdl@237760b9734bb27a55594226f9a5aa91eeb33d90  # v0.4.2
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1  # v3.2.0
         with:
-          version: 0.4.2
-          report-type: annotations
-
-  shuck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Lint shell scripts
-        uses: ewhauser/shuck-action@9cadfc28756c064e2069d58dda7ce83ad7cb8152  # v1.0.0
-        with:
-          shuck-version: 0.1.1
-      - name: Check shell script formatting
-        uses: ewhauser/shuck-action@9cadfc28756c064e2069d58dda7ce83ad7cb8152  # v1.0.0
-        with:
-          shuck-version: 0.1.1
-          mode: format
-          format-mode: diff
-
-  ryl:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      # action の版が ryl の版を固定する(version の既定値が action の版と同じ版)。
-      - uses: owenlamont/ryl-action@dcde2372477893a97407839dfa0576b6d9ebf0bd  # v0.30.0
-        with:
-          install-only: true
-      # --markdown が無いと Markdown の frontmatter を見ない。下の format は構文エラーを飛ばして 0 で終わる。
-      - name: Lint YAML
-        run: ryl check --markdown --format github .
-      - name: Check YAML formatting
-        run: ryl format --check --markdown --output-format github .
+          require-lockfile: true
+      # check:yaml の --markdown が無いと Markdown の frontmatter を見ない。check:yaml-format は構文エラーを飛ばして 0 で終わる。
+      - name: Verify Markdown, YAML and shell scripts
+        run: pnpm run verify
 
   # claude plugin validate はマーケットプレイスの検証で skill を見ず、plugin の検証でも
   # name とディレクトリ名の食い違いを通すので、check-plugins.py で補う。

@@ -1,3 +1,6 @@
+# pnpm が書く生成物。pnpm の書式が braces の規則と合わず、ryl format にも書き換えさせない。
+exclude = ["pnpm-lock.yaml"]
+
 [lint.rules]
 anchors = "enable"
 colons = "enable"
