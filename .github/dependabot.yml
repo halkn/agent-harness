@@ -1,7 +1,7 @@
 version: 2
 updates:
   # uses: をコミットSHAで固定した action を更新する。SHA の後ろの `# vX.Y.Z` コメントも一緒に書き換わる。
-  # action の入力で固定している版(setup-uv の version、setup-node の node-version)と、package.json の
+  # action の入力で固定している版(setup-uv の version)と、package.json の
   # packageManager・devDependencies(aqua: で固定した rumdl・ryl・shuck)・devEngines.runtime(node)は対象外で、手で上げる。
   - package-ecosystem: github-actions
     directory: /

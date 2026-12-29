@@ -44,7 +44,8 @@ jobs:
         run: uv run --no-project --with-requirements scripts/check-plugins.py --with-requirements scripts/test_check_plugins.py pytest scripts
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
-          node-version: 22
+          # npx は package.json の devEngines.runtime と版が違うと止まるので、同じ値を読む。
+          node-version-file: package.json
       - name: Validate marketplace and plugins
         env:
           CLAUDE_CODE_VERSION: 2.1.337
