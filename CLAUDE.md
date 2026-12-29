@@ -55,7 +55,7 @@ claude plugin validate --strict .
 for d in plugins/*/; do if [[ -d ${d}skills || -d ${d}agents || -d ${d}commands ]]; then claude plugin validate --strict "$d"; fi; done
 ```
 
-- pnpm のほかに `uv`・`claude` が要る。pnpm は `package.json` の `packageManager` の版に自分で切り替わる。`rumdl`・`ryl`・`shuck` は `aqua:` で GitHub のリリースのバイナリを入れるので、`node` は要らない
+- pnpm のほかに `uv`・`claude` が要る。pnpm は `package.json` の `packageManager` の版に自分で切り替わる。`rumdl`・`ryl`・`shuck` は `aqua:` で GitHub のリリースのバイナリを入れるので、`node` は要らない。`ryl` と `shuck` の配布に darwin-x64 が無いので、Intel の Mac は対象外
 - `verify` は `check:` で始まる scripts を、途中で落ちても最後まで回す。1 つずつも回せる（`pnpm run check:markdown` など）。PR の行に注釈は付かないので、違反は CI の `verify` ジョブのログで見る
 - `pnpm install` は、Claude の Bash の sandbox から GitHub と npm のレジストリに届かない。`! pnpm install` で利用者に頼む。入れた後の `pnpm run verify` は sandbox の中で動く
 - ツールを足すときは `aqua:<owner>/<repo>@<版>` で owner まで書く。PyPI や npm の同名のパッケージは別物のことがある（PyPI の `shuck` は別のツール）

@@ -7,7 +7,7 @@
     "check:yaml": "ryl check --markdown .",
     "check:yaml-format": "ryl format --check --markdown .",
     "check:shell": "shuck check .",
-    "check:shell-format": "shuck format --check .",
+    "check:shell-format": "shuck format --diff .",
     "fix:yaml-format": "ryl format --markdown .",
     "fix:shell-format": "shuck format ."
   },
