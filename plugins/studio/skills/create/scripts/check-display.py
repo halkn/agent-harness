@@ -4,7 +4,7 @@
 playwright-cli(無ければ Playwright 1.59 以降の `playwright cli`)でブラウザを動かす。
 Node や Python の playwright を import せず CLI を呼ぶのは、手元とクラウドで入れ方が違っても同じに動かすため。
 
-終了コード: 0 = はみ出しなし / 1 = はみ出しあり / 2 = 引数の誤り / 3 = 未確認(ブラウザを動かせない)
+終了コード: 0 = はみ出しなし / 1 = はみ出しあり / 2 = 引数の誤り / 3 = 未確認(ブラウザを動かせない・検査が途中で落ちた)
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import sys
+import traceback
 from pathlib import Path
 
 WIDTHS = [360, 1280]
@@ -122,11 +123,13 @@ def main() -> int:
     parser.add_argument("html", type=Path)
     parser.add_argument("--shots", type=Path, help="スクリーンショットを置くディレクトリ")
     args = parser.parse_args()
-    if not args.html.is_file():
-        parser.error(f"ファイルが無い: {args.html}")
     try:
+        if not args.html.is_file():
+            parser.error(f"ファイルが無い: {args.html}")
         return 0 if check(args.html, args.shots) else 1
-    except Unverified as e:
+    except Exception as e:  # 捕まえない例外の終了コードは 1 で、はみ出しありと区別が付かない
+        if not isinstance(e, Unverified):
+            traceback.print_exc()
         print(f"未確認: 表示を確かめられない: {e}", file=sys.stderr)
         return 3
 

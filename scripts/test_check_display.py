@@ -92,6 +92,21 @@ def test_unverified_is_not_failure(display, mode):
     assert "未確認" in result.stderr
 
 
+def test_unreadable_html_is_unverified(display, tmp_path):
+    page = tmp_path / "sjis.html"
+    page.write_bytes("<p>日本語</p>".encode("shift_jis"))
+    result = display(target=page)
+    assert result.returncode == 3
+    assert "未確認" in result.stderr
+
+
+def test_unusable_shots_directory_is_unverified(display, tmp_path):
+    page = tmp_path / "page.html"
+    result = display("ok", page, "--shots", str(page))
+    assert result.returncode == 3
+    assert "未確認" in result.stderr
+
+
 def test_missing_file(display, tmp_path):
     assert display(target=tmp_path / "none.html").returncode == 2
 
