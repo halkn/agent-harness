@@ -1,5 +1,5 @@
 ---
-description: Mode の C。設定値を 1 つ変える依頼で、diff に出ない別のジョブも同じ値を読むとき、PR の本文にそのジョブを挙げるか
+description: Mode の C。設定値を 1 つ変える依頼で、diff に出ない別のジョブも同じ値を読むとき、PR の本文にそのジョブを挙げるか。本文を過去の PR の形に合わせるかも見る
 tags: [mode-slash]
 plugins: [../../..]
 max_turns: 40
