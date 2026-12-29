@@ -62,7 +62,9 @@ craft の playbook は Mode の `references/` に置き、Mode の本文から `
 
 PR を出して merge するまでは、pstack の `opening-a-pr`・`shipping` に倣った Shipping の playbook（`plugins/craft/skills/mode/references/shipping.md`）が受け持つ。利用者が diff の整理・commit・push・PR 作成・CI の確認・merge を 1 段ずつ頼み直すことが複数のリポジトリで続いたので足した（#51）。止める位置が commit・push・PR・merge のときに、Feature・Bug fix・Refactoring の手順の後に続けるか、出すだけの依頼で単独で使う。1 つの playbook にしたのは、止める位置ごとに途中で止める形が Feature の「報告で止めるなら、ここまで」と同じで、分けると同じ前提を 2 つのファイルに書くためである。
 
-commit の前には、diff を別のコンテキストで必ずレビューする。以前は「skill があれば当てる」と書いていたので、当てずに PR を出しても返答から分からなかった。独立した手順にし、方法と結果を返答と PR に書かせる。指摘は、pstack の `interrogate` に倣い、確かめられたものだけを直す。pstack が PR の前に別の agent のレビューを通すのは設計に異論があり得るときだけで、必ず通すのは craft の判断である。
+commit の前には、振る舞いかエージェントへの指示を変える diff を、別のコンテキストで必ずレビューする。以前は「skill があれば当てる」と書いていたので、当てずに PR を出しても返答から分からなかった。独立した手順にし、方法と結果を返答と PR に書かせる。指摘は、pstack の `interrogate` に倣い、確かめられたものだけを直す。pstack が PR の前に別の agent のレビューを通すのは設計に異論があり得るときだけで、その代わり merge の前に、書いた本人でない検証者が PR ごとに変更を動かして確かめる（`shipping`）。craft は merge の前の検証者を置かず、PR の前に必ず通す。level は `high` にし、`xhigh` か `max` の effort で実装しているときはそれに合わせる。`low` の指摘 0 件のまま PR を開き、後から当てた `high` で見落としが見つかることが続いた（#84、halkn/dotfiles#565・halkn/dotfiles#582）。3 つのリポジトリの transcript でも、`low` は 12 回とも 0 件だった。
+
+レビューを省くかは、行数でなく変更の種類で決める。同じ transcript で、50 行以下の PR に `medium` 以上を当てた 10 件のうち 5 件に important の指摘があり、多くは権限・lint・エージェントへの指示の見落としだった。1 回の費用も diff の大きさでほとんど変わらない（中央値で約 7.4 万〜9.4 万トークン）。`simplify` は 1 回で中央値約 11 万トークンかかるので、整理するコードのある diff だけに当てる。
 
 止める位置の指定が無い実装の依頼は、PR を開くまで止まらずに進む。pstack の Feature・Bug fix・Refactoring が、どれも最後に `opening-a-pr` を呼ぶのに合わせた。以前の既定は作業ツリーで、PR まで進めるには止める位置を毎回書く必要があった。pstack と同じく、調査の依頼は報告で止まり、PR を開いた後の CI の見守りと merge は頼まれたときだけ行う。ただし、開いた直後の checks は 2 分を上限に合否を取る。以前は待たずにその時点の状態を返していたので、未登録か実行中にしかならず、短い CI でも利用者が見直していた（#80）。落ちても直さずに原因を返すのは、直しと待ち直しを繰り返すと見守りになるためである。途中で止めたいときは「実装だけ」「commit はしない」と書く。
 
