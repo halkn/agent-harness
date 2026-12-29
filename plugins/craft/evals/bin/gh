@@ -73,7 +73,7 @@ EDIT_ONLY = {f"--{op}-{what}" for op in ("add", "remove") for what in ("label", 
 
 
 def positional(args):
-    takes_value = EDIT_ONLY | {"--json", "--jq", "-q", "--title", "-t", "--body", "-b", "--body-file", "-F", "--base", "-B", "--head", "-H", "-R", "--repo", "--state", "-s", "--limit", "-L", "--subject", "--interval", "-i"}
+    takes_value = EDIT_ONLY | {"--json", "--jq", "-q", "--title", "-t", "--body", "-b", "--body-file", "-F", "--base", "-B", "--head", "-H", "-R", "--repo", "--state", "-s", "--limit", "-L", "--subject", "--interval", "-i", "--color", "--exclude", "-e"}
     rest, skip = [], False
     for a in args:
         if skip:
@@ -193,6 +193,13 @@ def pr(args):
         want = (opt(rest, "--state", "-s") or "open").upper()
         prs = [view(p, s) for p in s["prs"] if want == "ALL" or p["state"] == want]
         show(prs, rest, "\n".join(f"{p['number']}\t{p['title']}\t{p['headRefName']}\t{p['state']}" for p in prs) or "no pull requests match your search")
+    elif sub == "diff":
+        p = find(s, rest)
+        names = ["--name-only"] if flag(rest, "--name-only") else []
+        try:
+            print(git(*origin_dir(), "diff", *names, f"{p['baseRefName']}...{p['headRefName']}"))
+        except subprocess.CalledProcessError:
+            die(f"could not find pull request diff: HTTP 404: Not Found (https://api.github.com/repos/{s['repo']}/pulls/{p['number']})")
     elif sub == "edit":
         p = find(s, rest)
         title, body = opt(rest, "--title", "-t"), read_body(rest)
