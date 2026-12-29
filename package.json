@@ -1,0 +1,19 @@
+{
+  "private": true,
+  "packageManager": "pnpm@12.31.0",
+  "scripts": {
+    "verify": "pnpm run --sequential --no-bail \"/^check:/\"",
+    "check:markdown": "rumdl check .",
+    "check:yaml": "ryl check --markdown .",
+    "check:yaml-format": "ryl format --check --markdown .",
+    "check:shell": "shuck check .",
+    "check:shell-format": "shuck format --check .",
+    "fix:yaml-format": "ryl format --markdown .",
+    "fix:shell-format": "shuck format ."
+  },
+  "devDependencies": {
+    "rumdl": "aqua:rvben/rumdl@0.4.4",
+    "ryl": "aqua:owenlamont/ryl@0.31.0",
+    "shuck": "aqua:ewhauser/shuck@0.1.1"
+  }
+}

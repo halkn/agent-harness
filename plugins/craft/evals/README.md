@@ -19,7 +19,7 @@ PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --sca
 
 ## ケースと grader の書き方
 
-- grader の `pattern` が `"` や `[` で始まるときは `'…'` で囲む（囲み忘れて YAML が壊れると `ryl check --markdown .` が落ちる）
+- grader の `pattern` が `"` や `[` で始まるときは `'…'` で囲む（囲み忘れて YAML が壊れると `pnpm run check:yaml` が落ちる）
 - コマンドの実行を grader が見るケースは、`allowed_tools` に `Bash` をそのまま置く。モデルは `;` や `&&` でつないだコマンドを使うので、`Bash(python3 *)` のように絞ると規範が効いても落ちる
 
 ## 判定の基準
