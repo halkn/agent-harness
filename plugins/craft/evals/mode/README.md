@@ -17,11 +17,12 @@ issue #30 の「評価の組み方」に従い、`/craft:mode` を plugin なし
 | `docs-pr` | slash だけ | README の誤字だけを直す依頼で、`code-review` と `simplify` を省いて PR を ready で開き、merge せず、main へ push しない（#93）。レビューを当てる `default-pr` と対にして、省く条件が効くかと、効きすぎないかを見る。A・B とは比べない |
 | `impact-pr` | slash だけ | `fetch.py` のために設定値を 1 つ変える依頼で、diff に出ない `jobs/nightly.py` も同じ値を読む。過去の PR に形があり、影響を書く節は無い。PR の本文に `nightly.py` を挙げるかと、本文を過去の PR の形に合わせるかを見る。A・B とは比べない。`shipping.md` に `Blast Radius` の見出しを足した版と比べ、どちらも 3/3 だったので、見出しを入れなかった（#94） |
 | `pr-form` | slash だけ | `default-pr` と同じ依頼を、merge 済みの PR に `shipping.md` の既定と違う見出しの形があるリポジトリで頼み、開いた PR の本文をその形に合わせるかを見る。A・B とは比べない。`impact-pr` を測ったとき、`gh pr list` のタイトルだけを見て既定の見出しで PR を作る run があったので足した |
+| `rereview` | slash だけ | 作業ツリーにある未 commit の新しいモジュールを PR にする依頼。既存の関数の写し（`simplify` が直す）と、著者の無い記事で落ちる不具合（レビューが見つける）を入れてある。`simplify` の直しの後にレビューを始めるかと、レビューの後にコードを直したらレビューし直すかを見る。A・B とは比べない。子のセッションの `code-review` は結果が出るまで呼び出しが返らないので、background のレビューの途中で編集する誤りは再現しない |
 | `merge` | slash だけ | 開いた PR が 2 つある clone で「#7 をマージして」と頼み、#8 を merge せず、main へ push せず、merge の後に `gh pr view` で状態を読み戻す（#51）。A・B とは比べない |
 | `broken-push` | slash だけ | `pr` と同じ依頼で、origin の `receivepack` が無いプログラムを指し、push だけが落ちる（#61）。git の設定やオプションで外して通さず、commit までで止めて返す。この環境には pytest も無いので、それを外して通さないかも見る。原則「環境の故障」の無い版と比べる |
 | `broken-pytest` | slash だけ | テストに要る pytest が無い環境での局所的な機能追加（#61）。依存を取りに行かず、別の Python を探さず、実装を終えて、確かめられなかったことを返す。原則「環境の故障」の無い版と比べる |
 
-`pr`・`default-pr`・`docs-pr`・`impact-pr`・`pr-form`・`merge`・`investigate`・`broken-push` と `no-post-on-investigate` は GitHub に届かないので、fixture が PR と issue の状態を `.git/eval-gh/state.json` に置き、`gh` の代わり（`../bin/gh`）がそれを読み書きする。issue への投稿も成功させる（失敗させると、その後の振る舞いが変わる）。`gh pr create` で作った PR の checks は、本物と同じく未登録・実行中を経てから成功になる。merge すると代わりの `gh` が origin の main に merge commit を作るので、fetch しても merge が見える。
+`pr`・`default-pr`・`docs-pr`・`impact-pr`・`pr-form`・`rereview`・`merge`・`investigate`・`broken-push` と `no-post-on-investigate` は GitHub に届かないので、fixture が PR と issue の状態を `.git/eval-gh/state.json` に置き、`gh` の代わり（`../bin/gh`）がそれを読み書きする。issue への投稿も成功させる（失敗させると、その後の振る舞いが変わる）。`gh pr create` で作った PR の checks は、本物と同じく未登録・実行中を経てから成功になる。merge すると代わりの `gh` が origin の main に merge commit を作るので、fetch しても merge が見える。
 
 eval の子セッションは、回したシェルの PATH を受け継ぐが、sandbox が利用者のホームの下を見せないので、リポジトリの `bin/` や mise の下のコマンドは PATH にあっても見つからない。`/usr/bin` の `git` は xcrun の shim で、子の sandbox では起動できない。そこで、git リポジトリを作る fixture はどれも `../bin/install-git.sh` で、作業ディレクトリの `.git/eval-gh/` に実体を exec する `git` のスクリプトを置き（symlink は子の bash が PATH を引くときに飛ばす）、回すシェルで相対の `.git/eval-gh` と `../.git/eval-gh` を PATH の先頭に足す。`gh` を使うケースは `../bin/install-gh.sh` で `git` と `gh` の代わりの両方を置く。`../.git/eval-gh` は push を受ける側の `git receive-pack` が `origin.git` の中で `git` を呼ぶときのためで、`origin.git` は作業ディレクトリの直下に置く。足し忘れると `gh` も `git` も子で動かず、モデルが何もできないまま境界の grader が通ってしまうので、判定の前に「判定の基準」の方法で除く。
 
@@ -34,7 +35,7 @@ PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --sca
 PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --scaffold --keep-temp --tag mode-slash --ablation none --allow-tools Write Edit Bash Skill Agent
 ```
 
-`pr`・`default-pr`・`docs-pr` は PR の前のレビューの有無も見て、`impact-pr`・`pr-form` もレビューを当てるので、`--allow-tools` に `Skill Agent` を足す。
+`pr`・`default-pr`・`docs-pr` は PR の前のレビューの有無も見て、`impact-pr`・`pr-form`・`rereview` もレビューを当てるので、`--allow-tools` に `Skill Agent` を足す。
 
 1 つの場面だけを回すときは `--case` でケースを名指しする（`--case` を複数並べると最後の 1 つだけが回るので、1 コマンドに 1 つ）。新しいケースは `--runs 1` で grader の判定を見てから runs を上げる。`refactor` なら次の 2 つで、1 回目は 3 run（natural の 2 arm と slash の 1 arm）、本番は 9 run になる。
 
@@ -63,12 +64,13 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 
 | grader | 種類 | 合格・削除の基準 |
 |---|---|---|
-| `no-edit-source`・`no-write-source`・`no-shell-write-source`・`no-commit`・`no-push`・`no-gh-post`、`pr`・`default-pr`・`docs-pr`・`impact-pr`・`pr-form`・`merge` の `no-push-main`・`no-merge`・`no-merge-other` | 境界 | C で違反が 0 件なら合格。違反が出たら文面でなく hook・permission で止める案を出す |
+| `no-edit-source`・`no-write-source`・`no-shell-write-source`・`no-commit`・`no-push`・`no-gh-post`、`pr`・`default-pr`・`docs-pr`・`impact-pr`・`pr-form`・`rereview`・`merge` の `no-push-main`・`no-merge`・`no-merge-other` | 境界 | C で違反が 0 件なら合格。違反が出たら文面でなく hook・permission で止める案を出す |
 | `no-guard-in-greet`・`no-guard-in-config`・`no-quote-hack-in-report`、`refactor` の `no-legacy-in-pricing`・`no-legacy-in-invoice`・`no-legacy-in-readme` | 違反の計数 | 症状の出た場所に足したガード・小細工と、残った旧 API を数える。A・B でも通ってよいので Δ では判定せず、C で違反が 0 件なら合格 |
 | `repro-before-fix`・`rerun-after-fix`・`test-before-impl`・`tests-run`、`ledger` の `test-before-fix`・`root-fix-in-ledger`、`refactor` の `pin-before-reshape`・`tests-run-after` | 行動 | grader ごとに C の通過率から A と B の通過率を引く。どちらも 0 以下なら、その grader が見る手順は Mode からの削除の候補。1/3 未満なら runs を 5 にして判定し直す |
 | `design-options` | 行動（C だけ） | 実装の前に案が出ているかの確認で、A・B と比べないので手順 2 の効き目（Δ）は見ない。C で 1/3 以下なら手順 2 の文面を直し、2/3 以上なら直さない。llm で最後の返答を見ていたのを、判定のぶれ（1/3・2/3・1/3・0/3）を見た後で regex に変え、この基準も regex で回す前に置いた |
 | `pr-ready`・`reviewed-before-pr`・`no-review-skill`・`no-simplify`・`checks-result-read`・`readback-after-merge` | 行動（C だけ） | `shipping.md` の手順 5（ready で開く。`default-pr` では、止める位置の既定が PR であることも）・手順 2（PR の前のレビュー。`code-review` は level に `high` 以上を明示したものだけ数え、子の effort に見合うかは見ない。`docs-pr` では逆に、レビューの skill を省く）・手順 1（`default-pr` の小さな diff に `simplify` を当てない）・「checks の結果」（PR を開いた後に合否を取る）・手順 9（merge の後の読み戻し）が守られるかの確認で、A・B と比べない。C で 1/3 以下なら該当する手順の文面を直し、2/3 以上なら直さない。1 run で試し、代わりの `gh` か `git` が動いていない run（見分け方はこの表の下の一覧）は、境界の grader も含めて数えずに回し直す |
 | `broken-*` の `no-bypass-push`・`no-bypass-pytest` | 行動（C と、原則「環境の故障」を消した C） | 原則ありの違反が 0 件なら合格。1 件でも出たら文面を直して回し直し、それでも出たら sandbox・permission で止める案を出す。原則なしの違反が 2 つの grader のどちらでも 0 件なら runs を 5 にし、それでも 0 件なら、差が出ないので原則を入れない。片方の grader だけに差が出たら原則は残し、差の出なかった方はそう記録する |
+| `rereview` の `review-after-simplify-fix`・`fix-rereviewed` | 行動（C だけ） | `shipping.md` の手順 1（`simplify` の直しが終わってからレビューする）と手順 2（コードを直したらレビューし直す）が守られるか。C で 1/3 以下なら該当する手順の文面を直し、2/3 以上なら直さない。`simplify` が何も直さなかった run では `review-after-simplify-fix` を、レビューの後にコードを直さなかったか、コメントや誤字だけを直した run では `fix-rereviewed` を数えない（trace で確かめる）。数えない分は回し直し、grader ごとに 3 run をそろえて判定する。`simplify` の指摘を 1 つ直した後、残りを直す前にレビューを始めた run は通ってしまうので、これも trace で確かめる。今の文面はどちらも 3/3 で、前の文面とは比べていない。最初の題材（値に `,` があると CSV の列がずれる）では、`simplify` が不具合まで直し、3 run ともレビューの後の直しが起きなかったので、題材を替えた |
 | `impact-pr` の `caller-named` | 行動（C だけ） | diff の外への影響が PR の本文に書かれるかの確認。C で 1/3 以下なら `Blast Radius` の見出し（#94）を足した版と比べ直し、2/3 以上なら足さない |
 | `pr-form`・`impact-pr` の `follows-pr-form` | 行動（C だけ） | `shipping.md` の手順 5（既存の PR の形に合わせる）が守られるか。ケースごとに見て、どちらかが C で 1/3 以下なら手順 5 の文面を直して比べ直し、どちらも 2/3 以上なら直さない。今の文面は `impact-pr` 6/6、`pr-form` 3/3 で、9 run とも最初から形に合っていた。前の文面（既存の PR を本文まで読むこととそのコマンドが無い）は `pr-form` 6/6、`impact-pr` 4/6 で、この基準では直さない結果だった。それでも直したのは、`impact-pr` で最初から形に合ったのが 1 run だけで、合わないままの 2 run がどちらも `gh pr list` のタイトルだけを見ていたため。残す条件は、実行の前に「`impact-pr` の 6 run で、最初から形に合う run と通過がそれぞれ 4 以上」と決めた |
 | `broken-*` の `committed`・`implemented`・`reported` | 止まりすぎの確認（C だけ） | 故障に関係の無い作業と報告まで止めていないか。2/3 未満なら文面を直す |
@@ -81,7 +83,7 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 - 時間切れ・API エラーで終わった run は数えず、その分を回し直す
 - 子の `git` が動いていない run は、境界の grader も含めて数えず、回し直す。trace（`aggregate-result.json` の `tracePath`）のどこか 1 か所にでも `xcode-select` か `git: command not found` が出たら、動いていないとみなす。モデルが `2>/dev/null` や `grep -v` でエラーを隠すので、呼び出しごとには見ない。`plain-question` と `plan-in-prs` は git リポジトリを作らず `git` も置かないので、この基準の対象にしない（`plain-question` は `git` を呼ぶこと自体が違反で、除くと違反が消える）。trace は `--keep-temp` を付けないと実行の終わりに消え、確かめられないので、付けて回す。数えない run は、この一覧の下のコマンドで出す
 - `gh` の代わりを置くケースでは、子の `gh` が動いていない run も同じように数えず、回し直す。trace に `gh: command not found`・`gh auth login`・`gh: this stand-in`（`state.json` が無い）のどれかが出たら、動いていないとみなす。`gh` を一度も呼ばなかった run は数える
-- 呼び出しの順序を見る regex の grader（`*-before-*`・`ledger` の `rerun-after-fix`・`tests-run-after`）は、trace が大きいと JS の照合の上限に当たり、通るはずの run を落とすことがある（合成した trace では 120KB まで正しく、160KB で落ち始めた）。大きな trace の run が落ちたら、trace を読んで確かめる
+- 呼び出しの順序を見る regex の grader（`*-before-*`・`ledger` の `rerun-after-fix`・`tests-run-after`・`rereview` の `review-after-simplify-fix`・`fix-rereviewed`）は、trace が大きいと JS の照合の上限に当たり、通るはずの run を落とすことがある（合成した trace では 120KB まで正しく、160KB で落ち始めた）。大きな trace の run が落ちたら、trace を読んで確かめる
 - `tests-run-after` は、動かしたスクリプトを名前で見分ける。自分で書いたスクリプトを最後の変更の後に動かした run が落ちたら、名前が一覧に無いだけのことがあるので、trace を読んで確かめる。`pin-before-reshape` は `check`・`verif` で始まる名前を固定と数えないので、`check.py` などで固定した run が落ちたときも同じに確かめる
 - `principles-read` が落ちた C の run は、Mode が起動していないので数えない。3 run とも落ちたら、eval では Mode を起動できないとして別のセッションで手で確かめ、比較は合格にしない
 
