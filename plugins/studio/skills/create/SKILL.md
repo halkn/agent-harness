@@ -45,7 +45,7 @@ disable-model-invocation: true
 2. 表示を確かめる。
 
    ```bash
-   python3 "${CLAUDE_SKILL_DIR}/scripts/check-display.py" <作った HTML>
+   bash "${CLAUDE_SKILL_DIR}/scripts/check-display.sh" <作った HTML>
    ```
 
    - 終了コード 0: 360px・1280px の幅とライト・ダークで、横にはみ出していない

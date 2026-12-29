@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # rumdl・ryl・shuck を、package.json と pnpm-lock.yaml の版で回す。pnpm の版は pnpm/setup が
+  # rumdl・ryl・shuck と studio のテスト(node)を、package.json と pnpm-lock.yaml の版で回す。pnpm の版は pnpm/setup が
   # packageManager から読み、lockfile の通りに install まで済ませる。
   verify:
     runs-on: ubuntu-latest
@@ -23,7 +23,7 @@ jobs:
         with:
           require-lockfile: true
       # check:yaml の --markdown が無いと Markdown の frontmatter を見ない。check:yaml-format は構文エラーを飛ばして 0 で終わる。
-      - name: Verify Markdown, YAML and shell scripts
+      - name: Verify Markdown, YAML, shell scripts and the studio display check
         run: pnpm run verify
 
   # claude plugin validate はマーケットプレイスの検証で skill を見ず、plugin の検証でも

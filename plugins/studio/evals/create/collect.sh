@@ -34,11 +34,11 @@ for kind in natural slash; do
       pages+=("$saved")
     fi
     code=0
-    python3 plugins/studio/skills/create/scripts/check-display.py --shots "$out/shots" "$saved" >"$out/$kind-$i.display.txt" 2>&1 || code=$?
+    bash plugins/studio/skills/create/scripts/check-display.sh --shots "$out/shots" "$saved" >"$out/$kind-$i.display.txt" 2>&1 || code=$?
     echo "$kind-$i: 表示の検査の終了コード $code（0 はみ出しなし・1 はみ出しあり・3 未確認）"
   done < <(jq -r '.cases[].arms.with[] | "\(.error == null and all(.graders[]; .name != "design-read" or .passed)) \(.tracePath)"' "$result")
   if ((${#pages[@]} > 0)); then
-    python3 plugins/studio/evals/create/consistency.py "create-$kind" "${pages[@]}"
+    pnpm exec node plugins/studio/evals/create/consistency.mjs "create-$kind" "${pages[@]}"
   fi
 done
 

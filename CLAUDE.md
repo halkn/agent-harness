@@ -14,9 +14,9 @@ Claude Code 用の個人のハーネス。規範と skill を plugin マーケ�
   - `evals/` — 規範の eval と、skill ごとの eval
 - `plugins/studio/` — 資料を作る、明示起動専用の plugin。規範と hook は持たず、入口は `skills/create/`（`/studio:create`）だけ。見た目と図の基準・CSS・作例・表示の検査は skill の中に置く。`evals/create/` に eval と、それを回す `run.sh` がある
 - `docs/design.md` — ハーネスの設計。構成・規範・skill を変える前に読む
-- `package.json`・`pnpm-lock.yaml` — pnpm で入れる検査ツール（`rumdl`・`ryl`・`shuck`）の版と、検査のコマンド
+- `package.json`・`pnpm-lock.yaml` — pnpm で入れる検査ツール（`rumdl`・`ryl`・`shuck`）と Node（`devEngines.runtime`）の版と、検査のコマンド
 - `scripts/check-plugins.py` — `claude plugin validate` が見ない構成の検査（項目と理由は冒頭）。テストは `scripts/test_check_plugins.py`
-- `scripts/test_check_display.py` — studio の表示の検査と作例のテスト
+- `scripts/check-display.test.mjs` — studio の表示の検査と作例のテスト
 - `README.md` — 利用者向けの入れ方
 
 plugin 名 `craft`・`studio` とマーケットプレイス名 `halkn` は、利用者の `enabledPlugins` に `craft@halkn` の形で残るので変えない。plugin を分ける基準は `docs/design.md` にある。
@@ -25,6 +25,7 @@ plugin 名 `craft`・`studio` とマーケットプレイス名 `halkn` は、�
 
 - plugin は `plugins/<name>/.claude-plugin/plugin.json` も `version` も持たず、マーケットプレイスのエントリを `strict: false` にする。コンポーネントは既定の置き場所（`skills/`・`hooks/hooks.json`・`evals/`）に置き、エントリで指定しない。理由は `scripts/check-plugins.py` の冒頭にある
 - 明示起動専用の plugin は、`scripts/check-plugins.py` の `EXPLICIT_ONLY` に名前を足す。`rules.md` と hook を置かず、すべての skill に `disable-model-invocation: true` を付ける
+- skill に置くスクリプトは、利用者の端末にあるものだけで動かす。`node` と `python3` を直接呼ばない（リポジトリの `pnpm install` は plugin の利用者に届かない）
 - 外部の資料を参考にしたら著作権表示を置く。skill なら skill の中（`references/LICENSE-*` か `LICENSES/`）、skill の外のファイル（`plugins/craft/references/` など）なら同じディレクトリの `LICENSE-*`
 
 ## 規範（`plugins/<name>/rules.md`）
@@ -48,14 +49,14 @@ plugin 名 `craft`・`studio` とマーケットプレイス名 `halkn` は、�
 
 ```bash
 pnpm install        # 初回と、package.json か pnpm-lock.yaml が変わったとき
-pnpm run verify     # rumdl・ryl・shuck
+pnpm run verify     # rumdl・ryl・shuck と、studio の表示の検査のテスト
 uv run scripts/check-plugins.py
 uv run --no-project --with-requirements scripts/check-plugins.py --with-requirements scripts/test_check_plugins.py pytest scripts
 claude plugin validate --strict .
 for d in plugins/*/; do if [[ -d ${d}skills || -d ${d}agents || -d ${d}commands ]]; then claude plugin validate --strict "$d"; fi; done
 ```
 
-- pnpm のほかに `uv`・`claude` が要る。pnpm は `package.json` の `packageManager` の版に自分で切り替わる。`rumdl`・`ryl`・`shuck` は `aqua:` で GitHub のリリースのバイナリを入れるので、`node` は要らない。`ryl` と `shuck` の配布に darwin-x64 が無いので、Intel の Mac は対象外
+- pnpm のほかに `uv`・`claude` が要る。pnpm は `package.json` の `packageManager` の版に自分で切り替わる。`rumdl`・`ryl`・`shuck` は `aqua:` で GitHub のリリースのバイナリを入れる。studio のテストと eval の集計が使う `node` も、`devEngines.runtime` の版を pnpm が入れるので、別に用意しなくてよい。`ryl` と `shuck` の配布に darwin-x64 が無いので、Intel の Mac は対象外
 - `verify` は `check:` で始まる scripts を、途中で落ちても最後まで回す。1 つずつも回せる（`pnpm run check:markdown` など）。PR の行に注釈は付かないので、違反は CI の `verify` ジョブのログで見る
 - `pnpm install` は、Claude の Bash の sandbox から GitHub と npm のレジストリに届かない。`! pnpm install` で利用者に頼む。入れた後の `pnpm run verify` は sandbox の中で動く
 - ツールを足すときは `aqua:<owner>/<repo>@<版>` で owner まで書く。PyPI や npm の同名のパッケージは別物のことがある（PyPI の `shuck` は別のツール）
@@ -64,5 +65,5 @@ for d in plugins/*/; do if [[ -d ${d}skills || -d ${d}agents || -d ${d}commands 
 - commit の前に、shellscript は `pnpm run fix:shell-format`、YAML と Markdown の中の YAML は `pnpm run fix:yaml-format` で整形する
 - `uses:` は `actions/*` も含めて 40 桁のコミット SHA で固定し、`# vX.Y.Z` の形で完全な版のタグを添える（タグは付け替えられる）。SHA は `git ls-remote --tags https://github.com/<owner>/<repo>.git` の、注釈付きタグなら `^{}` の行の値
 - 積んだ PR の base を `main` に変えても CI は動き直さない（`pull_request` の既定の種類に base の変更が無い）。`git fetch origin` の後、`git merge-tree --write-tree origin/main <head>` が CI の通った head の tree（`git rev-parse '<head>^{tree}'`）と同じなら、CI を動かし直さなくてよい（merge は指示されたときだけ）
-- Dependabot（`.github/dependabot.yml`）が上げるのは action だけ。`package.json` の `packageManager` と `devDependencies`（`pnpm outdated` で見て、`pnpm update --latest` で上げる）、action の入力で固定した版（`setup-uv` の `version`、`setup-node` の `node-version`）、`CLAUDE_CODE_VERSION`、`scripts/*.py` の inline metadata の依存は手で上げる
+- Dependabot（`.github/dependabot.yml`）が上げるのは action だけ。`package.json` の `packageManager` と `devDependencies`（`pnpm outdated` で見て、`pnpm update --latest` で上げる）と `devEngines.runtime`（`pnpm runtime set node <版>` で上げる）、action の入力で固定した版（`setup-uv` の `version`、`setup-node` の `node-version`）、`CLAUDE_CODE_VERSION`、`scripts/*.py` の inline metadata の依存は手で上げる
 - `.rumdl.toml`・`.ryl.toml`・`shuck.toml` はリポジトリに置く。`.ryl.toml` は `pnpm-lock.yaml` を除外する（pnpm の書式が `braces` の規則と合わない）。どのツールもユーザーの設定とマージしないので、無いと CI とローカルで結果がずれる

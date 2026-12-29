@@ -8,6 +8,7 @@
     "check:yaml-format": "ryl format --check --markdown .",
     "check:shell": "shuck check .",
     "check:shell-format": "shuck format --diff .",
+    "check:display": "node --test scripts/check-display.test.mjs",
     "fix:yaml-format": "ryl format --markdown .",
     "fix:shell-format": "shuck format ."
   },
@@ -15,5 +16,12 @@
     "rumdl": "aqua:rvben/rumdl@0.4.4",
     "ryl": "aqua:owenlamont/ryl@0.31.0",
     "shuck": "aqua:ewhauser/shuck@0.1.1"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "download"
+    }
   }
 }

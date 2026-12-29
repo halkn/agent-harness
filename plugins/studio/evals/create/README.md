@@ -12,7 +12,7 @@ craft の eval と違い、plugin なしの arm は回さない。studio は規�
 
 ## 回し方
 
-手元の端末で、リポジトリのどこからでも回せる。`claude`・`jq`・`python3` が要る。
+手元の端末で、リポジトリのどこからでも回せる。`claude`・`jq`・`pnpm`・`playwright-cli` が要る。先に `pnpm install` を済ませる（集計に、`package.json` で固定した Node を使う）。
 
 ```bash
 plugins/studio/evals/create/run.sh      # 1 run ずつの試し。計 2 run、上限は 1 ケース $2
