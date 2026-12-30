@@ -1,0 +1,15 @@
+# 検査に使う道具の版だけを固定する。パッケージとしては配らない。
+[project]
+name = "agent-harness"
+version = "0"
+requires-python = ">=3.12"
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+  "rumdl==0.4.4",
+  "ryl==0.31.0",
+  "shuck-cli==0.1.1",
+]

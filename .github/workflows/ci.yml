@@ -11,20 +11,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # rumdl・ryl・shuck を、package.json と pnpm-lock.yaml の版で回す。pnpm の版は pnpm/setup が
-  # packageManager から読み、lockfile の通りに install まで済ませる。
+  # pyproject.toml と uv.lock の版の道具で、scripts/verify.py の検査を回す。
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1  # v3.2.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          require-lockfile: true
-      # check:yaml の --markdown が無いと Markdown の frontmatter を見ない。check:yaml-format は構文エラーを飛ばして 0 で終わる。
+          version: 0.13.8
+          enable-cache: false
       - name: Verify Markdown, YAML and shell scripts
-        run: pnpm run verify
+        run: uv run --locked scripts/verify.py
 
   # claude plugin validate はマーケットプレイスの検証で skill を見ず、plugin の検証でも
   # name とディレクトリ名の食い違いを通すので、check-plugins.py で補う。
