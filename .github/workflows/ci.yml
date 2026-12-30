@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
-          version: 0.13.8
+          version: 0.14.0
           enable-cache: false
       - name: Lint, type-check and test
         run: uv run --locked scripts/verify.py
@@ -35,10 +35,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
       - name: Validate marketplace and plugins
         env:
-          CLAUDE_CODE_VERSION: 2.1.337
+          CLAUDE_CODE_VERSION: 2.1.357
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: 1
         run: |
           claude=(npx --yes "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}")
