@@ -63,4 +63,4 @@ for d in plugins/*/; do if [[ -d ${d}skills || -d ${d}agents || -d ${d}commands 
 - `uses:` は `actions/*` も含めて 40 桁のコミット SHA で固定し、`# vX.Y.Z` の形で完全な版のタグを添える（タグは付け替えられる）。SHA は `git ls-remote --tags https://github.com/<owner>/<repo>.git` の、注釈付きタグなら `^{}` の行の値
 - 積んだ PR の base を `main` に変えても CI は動き直さない（`pull_request` の既定の種類に base の変更が無い）。`git fetch origin` の後、`git merge-tree --write-tree origin/main <head>` が CI の通った head の tree（`git rev-parse '<head>^{tree}'`）と同じなら、CI を動かし直さなくてよい（merge は指示されたときだけ）
 - Dependabot（`.github/dependabot.yml`）が上げるのは action だけ。`pyproject.toml` の dev group（`uv tree --outdated --depth 1` で見て、版を書き換えて `uv lock`）、action の入力で固定した版（`setup-uv` の `version`、`setup-node` の `node-version`）、`CLAUDE_CODE_VERSION` は手で上げる
-- `.rumdl.toml`・`.ryl.toml`・`shuck.toml` はリポジトリに置く。どのツールもユーザーの設定とマージしないので、無いと CI とローカルで結果がずれる
+- `.rumdl.toml`・`.ryl.toml`・`shuck.toml` はリポジトリに置く。この 3 つはユーザーの設定とマージしないので、無いと CI とローカルで結果がずれる。ty は `~/.config/ty/ty.toml` とマージするので、ty の結果が手元だけ違うときはそこを見る
