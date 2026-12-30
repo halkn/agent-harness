@@ -2,7 +2,7 @@ version: 2
 updates:
   # uses: をコミットSHAで固定した action を更新する。SHA の後ろの `# vX.Y.Z` コメントも一緒に書き換わる。
   # action の入力で固定している版(setup-uv の version、setup-node の node-version)と、pyproject.toml の
-  # dev group(rumdl・ryl・shuck-cli)は対象外で、手で上げる。
+  # dev group は対象外で、手で上げる。
   - package-ecosystem: github-actions
     directory: /
     schedule:

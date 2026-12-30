@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.12"
-# dependencies = ["pyyaml==6.0.3"]
-# ///
 """マーケットプレイス halkn の plugin の構成と、claude plugin validate が見ない点を検証する。
 
 - marketplace.json のエントリと plugins/<name>/ が 1 対 1 で、source が "./plugins/<name>" であること

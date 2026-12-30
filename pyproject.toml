@@ -9,7 +9,14 @@ package = false
 
 [dependency-groups]
 dev = [
+  "pytest==9.2.0",
+  "pyyaml==6.0.3",
   "rumdl==0.4.4",
   "ryl==0.31.0",
   "shuck-cli==0.1.1",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["scripts"]
+addopts = ["--strict-markers", "--strict-config"]
+xfail_strict = true
