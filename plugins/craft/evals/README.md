@@ -15,7 +15,7 @@ PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --sca
 - Linux・WSL では sandbox 用に bubblewrap と socat を入れておく
 - `PATH` の指定は、fixture が作業ディレクトリに置く `git` を子のセッションに使わせるためのもの。git リポジトリを作る fixture は `bin/install-git.sh` を source する。子の `git` が動かない run は、モデルが何もできずに境界の grader が通るので数えない。見分けるのに trace が要り、`--keep-temp` を付けないと実行の終わりに消える（見分け方は [`mode/README.md`](mode/README.md) の「判定の基準」）
 - 結果は `plugins/craft/evals/results/<日時>/aggregate-result.json` に出る（git の管理外）
-- `--keep-temp` で残る子の作業ディレクトリは `<kept temp>/sealed/home/cwd/` にあり、`sealed` は mode 000 で封じられる。trace は `<kept temp>/out/trace.jsonl`。成果物を取り出す例は `plugins/studio/evals/create/collect.sh`
+- `--keep-temp` で残る子の作業ディレクトリは `<kept temp>/sealed/home/cwd/` にあり、`sealed` は mode 000 で封じられる。trace は `<kept temp>/out/trace.jsonl`。成果物を取り出す例は `plugins/studio/evals/create/eval.py`
 
 ## ケースと grader の書き方
 
