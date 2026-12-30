@@ -12,12 +12,12 @@ Claude Code 用の個人のハーネス。規範と skill を plugin マーケ�
   - `skills/` — どれも明示起動だけ。`mode/`（開発の Mode と playbook）、`no-comments/`（コメントの見直し）、`reflect/`（会話の振り返り）、`no-prose/`（エージェント向けの文章の棚卸し）
   - `references/` — Mode と no-comments が読む開発の原則。常駐させない
   - `evals/` — 規範の eval と、skill ごとの eval
-- `plugins/studio/` — 資料を作る、明示起動専用の plugin。規範と hook は持たず、入口は `skills/create/`（`/studio:create`）だけ。見た目と図の基準・CSS・作例・表示の検査は skill の中に置く。`evals/create/` に eval と、それを回す `run.sh` がある
+- `plugins/studio/` — 資料を作る、明示起動専用の plugin。規範と hook は持たず、入口は `skills/create/`（`/studio:create`）だけ。見た目と図の基準・CSS・作例・表示の検査は skill の中に置く。`evals/create/` に eval と、それを回す `eval.py` がある
 - `docs/design.md` — ハーネスの設計。構成・規範・skill を変える前に読む
 - `pyproject.toml`・`uv.lock` — uv で入れる検査ツールとテストの依存の版、ruff・pytest の設定
 - `scripts/verify.py` — 検査をまとめて回す入口。検査のコマンドはここだけに書く
 - `scripts/check-plugins.py` — `claude plugin validate` が見ない構成の検査（項目と理由は冒頭）。テストは `scripts/test_check_plugins.py`
-- `scripts/test_check_display.py`・`scripts/test_consistency.py` — studio の表示の検査と作例、eval の集計のテスト
+- `scripts/test_check_display.py`・`scripts/test_consistency.py`・`scripts/test_studio_eval.py` — studio の表示の検査と作例、eval の集計と実行のテスト
 - `README.md` — 利用者向けの入れ方
 
 plugin 名 `craft`・`studio` とマーケットプレイス名 `halkn` は、利用者の `enabledPlugins` に `craft@halkn` の形で残るので変えない。plugin を分ける基準は `docs/design.md` にある。
