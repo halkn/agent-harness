@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""/studio:create の eval を手元の端末で回し、結果をまとめる。
-
-使い方:
-  eval.py run [runs（既定 1）] [1 ケースの費用の上限 USD（既定 runs × 2）] [natural か slash（既定は両方）]
-  eval.py collect <結果のディレクトリ>    # まとめだけをやり直す。モデルは呼ばない
-"""
-
 import argparse
 import json
 import shutil
@@ -19,15 +12,18 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 CHECK_DISPLAY = ROOT / "plugins/studio/skills/create/scripts/check-display.py"
 KINDS = ("natural", "slash")
+WITHOUT_NO_PLUGIN_ARM = ("--ablation", "none")
+
+
+def skill_started(run: dict[str, Any]) -> bool:
+    return all(g["passed"] for g in run["graders"] if g["name"] == "design-read")
 
 
 def is_counted(run: dict[str, Any]) -> bool:
-    """途中で終わった run と、skill が起動していない run は数えない（README の「判定の基準」）。"""
-    return run.get("error") is None and all(g["passed"] for g in run["graders"] if g["name"] == "design-read")
+    return run.get("error") is None and skill_started(run)
 
 
 def grader_rows(case: dict[str, Any]) -> list[str]:
-    """除いた run の数と、grader ごとの通過数。"""
     runs = case["arms"]["with"]
     counted = [run for run in runs if is_counted(run)]
     passed: dict[str, list[bool]] = {}
@@ -41,10 +37,7 @@ def grader_rows(case: dict[str, Any]) -> list[str]:
 
 
 def extract_html(run_dir: Path, saved: Path) -> None:
-    """子が書いた review.html を取り出す。
-
-    --keep-temp は、子が書いた home/ を <run>/sealed/（mode 000）に封じて残す。取り出す間だけ開ける。
-    """
+    """--keep-temp は、子が書いた home/ を <run>/sealed/（mode 000）に封じて残す。取り出す間だけ開ける。"""
     sealed = run_dir / "sealed"
     if saved.is_file() or not sealed.is_dir():
         return
@@ -66,7 +59,6 @@ def check_display(out: Path, saved: Path) -> int:
 
 
 def collect(out: Path) -> int:
-    """作られた HTML を取り出して表示を調べ、grader ごとの通過数を出す。読めない結果があれば 1 を返す。"""
     status = 0
     results = []
     for kind in KINDS:
@@ -89,7 +81,6 @@ def collect(out: Path) -> int:
             if not saved.is_file():
                 print(f"{kind}-{i}: review.html を取り出せない（{run_dir}）")
                 continue
-            # 数えない run は、見た目の比較にも入れない。
             if is_counted(run):
                 pages.append(saved)
             code = check_display(out, saved)
@@ -122,9 +113,8 @@ def run_eval(runs: int, max_cost: str, kinds: tuple[str, ...]) -> int:
     out = ROOT / "plugins/studio/evals/results" / datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
     status = 0
     for kind in kinds:
-        # studio は起動しない会話に何も渡さないので、plugin なしの arm は natural と同じ条件になる。片方だけを回す。
         command = ["claude", "plugin", "eval", "plugins/studio", "--scaffold", "--keep-temp", "--no-publish"]
-        command += ["--ablation", "none", "--threshold", "0", "--case", f"create-{kind}", "--runs", str(runs)]
+        command += [*WITHOUT_NO_PLUGIN_ARM, "--threshold", "0", "--case", f"create-{kind}", "--runs", str(runs)]
         command += ["--concurrency", "3", "--max-cost-usd", max_cost, "--output-dir", str(out / kind)]
         command += ["--allow-tools", "Write", "Edit", "Bash"]
         status = run_claude(command) or status
@@ -135,11 +125,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="/studio:create の eval を回し、結果をまとめる。")
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="eval を回してまとめる")
-    run.add_argument("runs", type=int, nargs="?", default=1)
+    run.add_argument("runs", type=int, nargs="?", default=1, help="1 ケースの run の数（既定は 1）")
     run.add_argument("max_cost", nargs="?", help="1 ケースの費用の上限 USD（既定は runs × 2）")
     run.add_argument("kind", choices=KINDS, nargs="?", help="既定は両方")
     again = commands.add_parser("collect", help="まとめだけをやり直す。モデルは呼ばない")
-    again.add_argument("out", type=Path)
+    again.add_argument("out", type=Path, help="結果のディレクトリ")
     args = parser.parse_args()
 
     if args.command == "collect":
