@@ -16,6 +16,11 @@ CHECKS = [
     ["ryl", "format", "--check", "--markdown", "."],
     ["shuck", "check", "."],
     ["shuck", "format", "--diff", "."],
+    ["ruff", "check", "."],
+    ["ruff", "format", "--diff", "."],
+    ["ty", "check", "scripts"],
+    # plugin のスクリプトは利用者の環境の python3 で動く。版は pyproject.toml の per-file-target-version と揃える。
+    ["ty", "check", "--python-version", "3.9", "plugins", "plugins/craft/evals/bin/gh"],
     ["python", "scripts/check-plugins.py"],
     ["pytest", "--quiet"],
 ]
@@ -25,7 +30,7 @@ def main() -> int:
     failed = []
     for command in CHECKS:
         print(f"$ {' '.join(command)}", flush=True)
-        if subprocess.run(command, cwd=ROOT).returncode != 0:
+        if subprocess.run(command, cwd=ROOT, check=False).returncode != 0:
             failed.append(" ".join(command))
     for command in failed:
         print(f"NG: {command}", file=sys.stderr)

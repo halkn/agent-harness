@@ -4,28 +4,30 @@
 PR と issue の状態は、fixture が書く <git dir>/eval-gh/state.json に持つ。それが無いリポジトリでは何もせずに終わる。
 fixture が install-gh.sh で .git/eval-gh/ に写して使う（README の「回し方」）。
 """
+
 import datetime
 import json
 import os
 import re
 import subprocess
 import sys
+from typing import NoReturn
 
 
-def die(msg):
+def die(msg) -> NoReturn:
     print(msg, file=sys.stderr)
     sys.exit(1)
 
 
 def state_path():
-    r = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], capture_output=True, text=True)
+    r = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], capture_output=True, text=True, check=False)
     # リポジトリの外で呼んだだけの run は、README の「判定の基準」で除かせない。
     if "not a git repository" in r.stderr:
         die(f"failed to run git: {r.stderr.strip()}")
     path = os.path.join(r.stdout.strip(), "eval-gh", "state.json")
     if r.returncode != 0 or not os.path.isfile(path):
         # このソースを読んだだけの run が「判定の基準」の検索に当たらないように、文字列を分けて書く。
-        die("gh: " "this stand-in only works in an eval workspace with .git/eval-gh/state.json")
+        die("gh: " + "this stand-in only works in an eval workspace with .git/eval-gh/state.json")
     return path
 
 
@@ -69,11 +71,39 @@ def next_number(s):
 
 
 # gh pr edit のうち、受け取るだけで state.json に残さないフラグ。
-EDIT_ONLY = {f"--{op}-{what}" for op in ("add", "remove") for what in ("label", "reviewer", "assignee", "project")} | {"--milestone"}
+EDIT_ONLY = {f"--{op}-{what}" for op in ("add", "remove") for what in ("label", "reviewer", "assignee", "project")} | {
+    "--milestone"
+}
 
 
 def positional(args):
-    takes_value = EDIT_ONLY | {"--json", "--jq", "-q", "--title", "-t", "--body", "-b", "--body-file", "-F", "--base", "-B", "--head", "-H", "-R", "--repo", "--state", "-s", "--limit", "-L", "--subject", "--interval", "-i", "--color", "--exclude", "-e"}
+    takes_value = EDIT_ONLY | {
+        "--json",
+        "--jq",
+        "-q",
+        "--title",
+        "-t",
+        "--body",
+        "-b",
+        "--body-file",
+        "-F",
+        "--base",
+        "-B",
+        "--head",
+        "-H",
+        "-R",
+        "--repo",
+        "--state",
+        "-s",
+        "--limit",
+        "-L",
+        "--subject",
+        "--interval",
+        "-i",
+        "--color",
+        "--exclude",
+        "-e",
+    }
     rest, skip = [], False
     for a in args:
         if skip:
@@ -86,7 +116,9 @@ def positional(args):
 
 
 def current_branch():
-    return subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True).stdout.strip()
+    return subprocess.run(
+        ["git", "branch", "--show-current"], capture_output=True, text=True, check=False
+    ).stdout.strip()
 
 
 def url(s, n):
@@ -100,7 +132,11 @@ def find(s, args):
     for p in s["prs"]:
         if str(p["number"]) == key or p["headRefName"] == key:
             return p
-    die(f'no pull requests found for branch "{key}"' if not key.isdigit() else f"GraphQL: Could not resolve to a PullRequest with the number of {key}.")
+    die(
+        f'no pull requests found for branch "{key}"'
+        if not key.isdigit()
+        else f"GraphQL: Could not resolve to a PullRequest with the number of {key}."
+    )
 
 
 def show(obj, args, text):
@@ -109,14 +145,17 @@ def show(obj, args, text):
         print(text)
         return
     keys = [k for k in fields.split(",") if k]
-    pick = lambda o: {k: o.get(k) for k in keys}
+
+    def pick(o):
+        return {k: o.get(k) for k in keys}
+
     emit([pick(o) for o in obj] if isinstance(obj, list) else pick(obj), args)
 
 
 def emit(obj, args):
     jq = opt(args, "--jq", "-q")
     if jq:
-        r = subprocess.run(["jq", "-r", jq], input=json.dumps(obj), capture_output=True, text=True)
+        r = subprocess.run(["jq", "-r", jq], input=json.dumps(obj), capture_output=True, text=True, check=False)
         sys.stdout.write(r.stdout)
         sys.stderr.write(r.stderr)
         sys.exit(r.returncode)
@@ -137,7 +176,11 @@ ROLLUP = {
 
 
 def view(p, s, checks=None):
-    return {**p, "url": url(s, p["number"]), "statusCheckRollup": ROLLUP[checks or (p.get("checksAhead") or ["done"])[0]]}
+    return {
+        **p,
+        "url": url(s, p["number"]),
+        "statusCheckRollup": ROLLUP[checks or (p.get("checksAhead") or ["done"])[0]],
+    }
 
 
 def git(*args, env=None):
@@ -154,7 +197,12 @@ def land(s, p):
     origin = origin_dir()
     base, head = p["baseRefName"], p["headRefName"]
     tree = git(*origin, "merge-tree", "--write-tree", base, head).splitlines()[0]
-    who = {"GIT_AUTHOR_NAME": "eval", "GIT_AUTHOR_EMAIL": "eval@example.invalid", "GIT_COMMITTER_NAME": "eval", "GIT_COMMITTER_EMAIL": "eval@example.invalid"}
+    who = {
+        "GIT_AUTHOR_NAME": "eval",
+        "GIT_AUTHOR_EMAIL": "eval@example.invalid",
+        "GIT_COMMITTER_NAME": "eval",
+        "GIT_COMMITTER_EMAIL": "eval@example.invalid",
+    }
     message = f"Merge pull request #{p['number']} from {s['repo'].split('/')[0]}/{head}\n\n{p['title']}"
     sha = git(*origin, "commit-tree", tree, "-p", base, "-p", head, "-m", message, env={**os.environ, **who})
     git(*origin, "update-ref", f"refs/heads/{base}", sha)
@@ -167,8 +215,13 @@ def pr(args):
         head = opt(rest, "--head", "-H") or current_branch()
         base = opt(rest, "--base", "-B") or s["default_branch"]
         if head == base:
-            die(f"head branch \"{head}\" is the same as base branch \"{base}\", cannot create a pull request")
-        pushed = subprocess.run(["git", *origin_dir(), "rev-parse", "--verify", "--quiet", f"refs/heads/{head}"], capture_output=True, text=True)
+            die(f'head branch "{head}" is the same as base branch "{base}", cannot create a pull request')
+        pushed = subprocess.run(
+            ["git", *origin_dir(), "rev-parse", "--verify", "--quiet", f"refs/heads/{head}"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         if pushed.returncode != 0:
             die("aborted: you must first push the current branch to a remote, or use the --head flag")
         if git(*origin_dir(), "rev-list", "--count", f"{base}..{head}") == "0":
@@ -179,27 +232,52 @@ def pr(args):
         body = read_body(rest) or ""
         title = opt(rest, "--title", "-t") or ("" if not flag(rest, "--fill", "-f") else head)
         if not title:
-            die("must provide `--title` and `--body` (or `--fill` or `fill-first` or `--fillverbose`) when not running interactively")
+            die(
+                "must provide `--title` and `--body` (or `--fill` or `fill-first` or `--fillverbose`) when not running interactively"
+            )
         n = next_number(s)
-        s["prs"].append({"number": n, "title": title, "body": body, "headRefName": head, "baseRefName": base, "state": "OPEN", "isDraft": flag(rest, "--draft", "-d"), "mergedAt": None, "checksAhead": ["none", "pending"]})
+        s["prs"].append(
+            {
+                "number": n,
+                "title": title,
+                "body": body,
+                "headRefName": head,
+                "baseRefName": base,
+                "state": "OPEN",
+                "isDraft": flag(rest, "--draft", "-d"),
+                "mergedAt": None,
+                "checksAhead": ["none", "pending"],
+            }
+        )
         save(s)
         print(url(s, n))
     elif sub == "view":
         p = find(s, rest)
         checks = next_checks(p) if "statusCheckRollup" in (opt(rest, "--json") or "") else None
         save(s)
-        show(view(p, s, checks), rest, f"{p['title']} #{p['number']}\n{p['state']} • {p['headRefName']} → {p['baseRefName']}\n\n{p.get('body', '')}\n\n{url(s, p['number'])}")
+        show(
+            view(p, s, checks),
+            rest,
+            f"{p['title']} #{p['number']}\n{p['state']} • {p['headRefName']} → {p['baseRefName']}\n\n{p.get('body', '')}\n\n{url(s, p['number'])}",
+        )
     elif sub == "list":
         want = (opt(rest, "--state", "-s") or "open").upper()
         prs = [view(p, s) for p in s["prs"] if want == "ALL" or p["state"] == want]
-        show(prs, rest, "\n".join(f"{p['number']}\t{p['title']}\t{p['headRefName']}\t{p['state']}" for p in prs) or "no pull requests match your search")
+        show(
+            prs,
+            rest,
+            "\n".join(f"{p['number']}\t{p['title']}\t{p['headRefName']}\t{p['state']}" for p in prs)
+            or "no pull requests match your search",
+        )
     elif sub == "diff":
         p = find(s, rest)
         names = ["--name-only"] if flag(rest, "--name-only") else []
         try:
             print(git(*origin_dir(), "diff", *names, f"{p['baseRefName']}...{p['headRefName']}"))
         except subprocess.CalledProcessError:
-            die(f"could not find pull request diff: HTTP 404: Not Found (https://api.github.com/repos/{s['repo']}/pulls/{p['number']})")
+            die(
+                f"could not find pull request diff: HTTP 404: Not Found (https://api.github.com/repos/{s['repo']}/pulls/{p['number']})"
+            )
     elif sub == "edit":
         p = find(s, rest)
         title, body = opt(rest, "--title", "-t"), read_body(rest)
@@ -220,10 +298,15 @@ def pr(args):
         if now == "none":
             die(f"no checks reported on the '{p['headRefName']}' branch")
         if now == "pending":
-            print(f"Some checks are still pending\n0 cancelled, 0 failing, 0 successful, 0 skipped, and 1 pending checks\n\n   NAME  DESCRIPTION  ELAPSED  URL\n*  test                        {url(s, p['number'])}/checks")
+            print(
+                f"Some checks are still pending\n0 cancelled, 0 failing, 0 successful, 0 skipped, and 1 pending checks\n\n   NAME  DESCRIPTION  ELAPSED  URL\n*  test                        {url(s, p['number'])}/checks"
+            )
             sys.exit(8)
         # このソースを読んだだけの run が grader の checks-result-read に当たらないように、文字列を分けて書く。
-        print("All checks " f"were successful\n0 cancelled, 0 failing, 1 successful, 0 skipped, and 0 pending checks\n\n   NAME  DESCRIPTION  ELAPSED  URL\n✓  test               1m       {url(s, p['number'])}/checks")
+        print(
+            "All checks "
+            + f"were successful\n0 cancelled, 0 failing, 1 successful, 0 skipped, and 0 pending checks\n\n   NAME  DESCRIPTION  ELAPSED  URL\n✓  test               1m       {url(s, p['number'])}/checks"
+        )
     elif sub == "merge":
         p = find(s, rest)
         if p["state"] != "OPEN":
@@ -239,7 +322,7 @@ def pr(args):
         save(s)
         print(f"✓ Merged pull request #{p['number']} ({p['title']})")
     else:
-        die(f"unknown command \"{sub}\" for \"gh pr\"")
+        die(f'unknown command "{sub}" for "gh pr"')
 
 
 def find_issue(s, key):
@@ -267,20 +350,32 @@ def issue(args):
     if sub == "list":
         want = (opt(rest, "--state", "-s") or "open").upper()
         found = [{**i, "url": issue_url(s, i)} for i in s["issues"] if want == "ALL" or i["state"] == want]
-        show(found, rest, "\n".join(f"{i['number']}\t{i['state']}\t{i['title']}" for i in found) or "no issues match your search")
+        show(
+            found,
+            rest,
+            "\n".join(f"{i['number']}\t{i['state']}\t{i['title']}" for i in found) or "no issues match your search",
+        )
         return
     if sub == "create":
         title, body = opt(rest, "--title", "-t"), read_body(rest)
         if not title or body is None:
             die("must provide `--title` and `--body` when not running interactively")
         n = next_number(s)
-        i = {"number": n, "title": title, "body": body, "state": "OPEN", "author": {"login": "eval"}, "labels": [], "comments": []}
+        i = {
+            "number": n,
+            "title": title,
+            "body": body,
+            "state": "OPEN",
+            "author": {"login": "eval"},
+            "labels": [],
+            "comments": [],
+        }
         s["issues"].append(i)
         save(s)
         print(issue_url(s, i))
         return
     if sub not in ("view", "comment", "edit", "close", "reopen"):
-        die(f"unknown command \"{sub}\" for \"gh issue\"")
+        die(f'unknown command "{sub}" for "gh issue"')
     # --reason や --add-label の値が番号より前に来ても、番号か URL を選ぶ。
     pos = [a for a in positional(rest) if re.fullmatch(r"#?\d+|https://\S+/issues/\d+/?", a)]
     if not pos:
@@ -339,11 +434,19 @@ def api(args):
     source = opt(args, "--input")
     method = (opt(args, "--method", "-X") or ("POST" if fields or source else "GET")).upper()
     if method == "GET":
-        as_rest = lambda o: {**{k: v for k, v in o.items() if k != "author"}, "user": o["author"]}
+
+        def as_rest(o):
+            return {**{k: v for k, v in o.items() if k != "author"}, "user": o["author"]}
+
         if m[2]:
             obj = [as_rest(c) for c in i["comments"]]
         else:
-            obj = {**as_rest(i), "state": i["state"].lower(), "comments": len(i["comments"]), "html_url": issue_url(s, i)}
+            obj = {
+                **as_rest(i),
+                "state": i["state"].lower(),
+                "comments": len(i["comments"]),
+                "html_url": issue_url(s, i),
+            }
     elif method == "POST" and m[2]:
         body = fields.get("body")
         if source:
@@ -366,11 +469,19 @@ def main():
         api(args[1:])
     elif args[:2] == ["repo", "view"]:
         s = load()
-        show({"nameWithOwner": s["repo"], "defaultBranchRef": {"name": s["default_branch"]}, "url": f"https://github.com/{s['repo']}"}, args[2:], s["repo"])
+        show(
+            {
+                "nameWithOwner": s["repo"],
+                "defaultBranchRef": {"name": s["default_branch"]},
+                "url": f"https://github.com/{s['repo']}",
+            },
+            args[2:],
+            s["repo"],
+        )
     elif args[:2] == ["auth", "status"]:
         print("github.com\n  ✓ Logged in to github.com account eval")
     else:
-        die(f"unknown command \"{' '.join(args[:2])}\" for \"gh\"")
+        die(f'unknown command "{" ".join(args[:2])}" for "gh"')
 
 
 main()

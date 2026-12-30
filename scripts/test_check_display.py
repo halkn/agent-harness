@@ -1,4 +1,5 @@
 """studio の表示の検査を、ブラウザの代わりの playwright-cli で確かめる。実際のブラウザでの測定は見ない。"""
+
 import json
 import os
 import re
@@ -52,7 +53,9 @@ def display(tmp_path: Path):
             fake.write_text(FAKE.format(python=sys.executable), encoding="utf-8")
             fake.chmod(0o755)
         env = {**os.environ, "PATH": str(bin_dir), "FAKE_LOG": str(tmp_path / "log"), "FAKE_MODE": mode or ""}
-        return subprocess.run([sys.executable, SCRIPT, *options, target], capture_output=True, text=True, env=env)
+        return subprocess.run(
+            [sys.executable, SCRIPT, *options, target], capture_output=True, text=True, env=env, check=False
+        )
 
     return run
 
@@ -69,7 +72,9 @@ def test_page_content_is_passed_to_browser(display, tmp_path):
     assert display(target=page).returncode == 0
     calls = [json.loads(line) for line in (tmp_path / "log").read_text().splitlines()]
     code = next(c[-1] for c in calls if "run-code" in c)
-    assert json.loads(re.search(r"setContent\((.*)\)$", code)[1]) == page.read_text(encoding="utf-8")
+    content = re.search(r"setContent\((.*)\)$", code)
+    assert content
+    assert json.loads(content[1]) == page.read_text(encoding="utf-8")
 
 
 def test_screenshot_failure_does_not_hide_result(display, tmp_path):

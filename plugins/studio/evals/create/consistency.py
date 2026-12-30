@@ -3,6 +3,7 @@
 
 使い方: consistency.py <表示する名前> <HTML>...
 """
+
 import re
 import sys
 from collections import Counter

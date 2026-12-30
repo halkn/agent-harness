@@ -21,7 +21,9 @@ def count(tmp_path: Path):
         paths = [tmp_path / f"{i}.html" for i in range(len(pages))]
         for path, html in zip(paths, pages, strict=True):
             path.write_text(html, encoding="utf-8")
-        result = subprocess.run([sys.executable, SCRIPT, "case", *paths], capture_output=True, encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, SCRIPT, "case", *paths], capture_output=True, encoding="utf-8", check=False
+        )
         assert result.returncode == 0, result.stderr
         rows = [line.split("\t") for line in result.stdout.splitlines()]
         assert {row[0] for row in rows} == {"case"}

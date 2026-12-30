@@ -11,12 +11,35 @@ package = false
 dev = [
   "pytest==9.2.0",
   "pyyaml==6.0.3",
+  "ruff==0.17.8",
   "rumdl==0.4.4",
   "ryl==0.31.0",
   "shuck-cli==0.1.1",
+  "ty==1.5.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["scripts"]
 addopts = ["--strict-markers", "--strict-config"]
 xfail_strict = true
+
+[tool.ruff]
+line-length = 120
+extend-include = ["plugins/craft/evals/bin/gh"]
+
+# plugin のスクリプトは uv を通さず、利用者の環境の python3 で動く。macOS に付く python3 は 3.9。
+[tool.ruff.per-file-target-version]
+"plugins/**" = "py39"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "ANN", "B", "BLE", "C4", "PIE", "PLE", "PLW", "PT", "PTH", "RET", "RUF", "SIM", "UP"]
+ignore = [
+  "E501",  # 折り返しは formatter に任せる。日本語は 1 字を 2 幅と数えるので、文字列とコメントで超える
+  "RUF001",  # 日本語の全角の記号を、ASCII の書き間違いとみなす
+  "RUF002",
+  "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/test_*.py" = ["ANN"]
+"plugins/craft/evals/bin/gh" = ["ANN", "PTH"]
