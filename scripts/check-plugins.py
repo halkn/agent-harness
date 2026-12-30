@@ -97,7 +97,9 @@ def check_marketplace(root: Path) -> list[str]:
         )
     for name in sorted(dirs):
         if (root / "plugins" / name / ".claude-plugin" / "plugin.json").exists():
-            errors.append(f"plugins/{name}/.claude-plugin/plugin.json: 置かない。マーケットプレイスのエントリをマニフェストにする")
+            errors.append(
+                f"plugins/{name}/.claude-plugin/plugin.json: 置かない。マーケットプレイスのエントリをマニフェストにする"
+            )
     return errors
 
 
@@ -208,6 +210,7 @@ def check_subagent_rules_output(root: Path, plugin_dir: Path) -> list[str]:
         capture_output=True,
         encoding="utf-8",
         errors="replace",
+        check=False,
     )
     if result.returncode != 0:
         return [f"{rel}: 終了コード {result.returncode}: {result.stderr.strip()}"]
@@ -248,9 +251,7 @@ def check(root: Path) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "root",
         nargs="?",

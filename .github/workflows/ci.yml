@@ -22,7 +22,7 @@ jobs:
         with:
           version: 0.13.8
           enable-cache: false
-      - name: Verify Markdown, YAML, shell scripts and plugin layout, and run tests
+      - name: Lint, type-check and test
         run: uv run --locked scripts/verify.py
 
   # claude plugin validate はマーケットプレイスの検証で skill を見ず、plugin の検証でも

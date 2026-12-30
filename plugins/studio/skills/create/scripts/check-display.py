@@ -10,6 +10,7 @@ Node や Python の playwright を import せず CLI を呼ぶのは、手元と
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import shutil
@@ -49,7 +50,9 @@ class Unverified(Exception):
 
 def run(command: list[str]) -> str:
     try:
-        result = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace", timeout=TIMEOUT)
+        result = subprocess.run(
+            command, capture_output=True, encoding="utf-8", errors="replace", timeout=TIMEOUT, check=False
+        )
     except (OSError, subprocess.TimeoutExpired) as e:
         raise Unverified(str(e)) from e
     if result.returncode != 0 or "### Error" in result.stdout:
@@ -111,10 +114,8 @@ def check(path: Path, shots: Path | None) -> bool:
                 else:
                     print(f"OK {width}px {scheme}")
     finally:
-        try:
+        with contextlib.suppress(Unverified):
             run([*cli, "close"])
-        except Unverified:
-            pass
     return ok
 
 
@@ -127,7 +128,7 @@ def main() -> int:
         if not args.html.is_file():
             parser.error(f"ファイルが無い: {args.html}")
         return 0 if check(args.html, args.shots) else 1
-    except Exception as e:  # 捕まえない例外の終了コードは 1 で、はみ出しありと区別が付かない
+    except Exception as e:  # noqa: BLE001  捕まえない例外の終了コードは 1 で、はみ出しありと区別が付かない
         if not isinstance(e, Unverified):
             traceback.print_exc()
         print(f"未確認: 表示を確かめられない: {e}", file=sys.stderr)

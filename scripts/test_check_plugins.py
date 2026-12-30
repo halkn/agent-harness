@@ -10,6 +10,8 @@ SCRIPT = Path(__file__).with_name("check-plugins.py")
 REPO = SCRIPT.parent.parent
 
 spec = importlib.util.spec_from_file_location("check_plugins", SCRIPT)
+assert spec
+assert spec.loader
 check_plugins = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check_plugins)
 
@@ -278,9 +280,18 @@ def test_subagent_rules_script_missing(repo, name):
     [
         ("exit 3\n", "終了コード 3"),
         ("echo '# 規範'\n", "JSON ではない"),
-        ("""printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"古い規範\\n"}}'\n""", "一致しない"),
-        ("""printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"# 規範\\n"}}'\n""", "SubagentStart ではない"),
-        ("""printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":null}}'\n""", "文字列ではない"),
+        (
+            """printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"古い規範\\n"}}'\n""",
+            "一致しない",
+        ),
+        (
+            """printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"# 規範\\n"}}'\n""",
+            "SubagentStart ではない",
+        ),
+        (
+            """printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":null}}'\n""",
+            "文字列ではない",
+        ),
     ],
     ids=["fails", "plain-text", "stale-context", "wrong-event", "context-not-string"],
 )
@@ -353,7 +364,7 @@ def test_undeclared_plugin_still_needs_resident_file(explicit_repo, file):
 
 def test_exit_code_and_stderr(repo):
     def run():
-        return subprocess.run([sys.executable, SCRIPT, repo], capture_output=True, text=True)
+        return subprocess.run([sys.executable, SCRIPT, repo], capture_output=True, text=True, check=False)
 
     assert run().returncode == 0
     write_skill(repo, "handoff", name="hand-off")
