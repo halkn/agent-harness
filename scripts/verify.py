@@ -16,6 +16,8 @@ CHECKS = [
     ["ryl", "format", "--check", "--markdown", "."],
     ["shuck", "check", "."],
     ["shuck", "format", "--diff", "."],
+    ["python", "scripts/check-plugins.py"],
+    ["pytest", "--quiet"],
 ]
 
 
