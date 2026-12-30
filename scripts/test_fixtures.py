@@ -1,5 +1,3 @@
-"""eval のケースの fixture が、claude plugin eval と同じ条件で動くかを確かめる。モデルは呼ばない。"""
-
 import json
 import os
 import subprocess
@@ -13,7 +11,6 @@ EVALS = [path for path in ROOT.glob("plugins/*/evals/*") if path.name != "result
 
 
 def scaffolds() -> list[Path]:
-    """case.yaml が scaffold_script に書いたスクリプト。"""
     found = []
     for case in sorted(path for directory in EVALS for path in directory.rglob("case.yaml")):
         script = yaml.safe_load(case.read_text(encoding="utf-8")).get("context", {}).get("scaffold_script")
@@ -32,16 +29,14 @@ def test_every_fixture_is_used():
 
 
 def test_shell_is_limited_to_executed_scripts():
-    """シェルは lint していないので、検査が実際に動かすものだけを置く。"""
-    # install-*.sh は fixture が source し、subagent-rules.sh は check-plugins.py が動かす。
-    allowed = {
-        *SCAFFOLDS,
-        ROOT / "plugins/craft/evals/bin/install-gh.sh",
-        ROOT / "plugins/craft/evals/bin/install-git.sh",
-        ROOT / "plugins/craft/hooks/subagent-rules.sh",
-    }
+    sourced_by_fixtures = {ROOT / "plugins/craft/evals/bin" / name for name in ("install-gh.sh", "install-git.sh")}
+    run_by_check_plugins = {ROOT / "plugins/craft/hooks/subagent-rules.sh"}
     listed = subprocess.run(["git", "ls-files", "*.sh"], cwd=ROOT, capture_output=True, encoding="utf-8", check=True)
-    assert {ROOT / path for path in listed.stdout.splitlines()} == allowed
+    assert {ROOT / path for path in listed.stdout.splitlines()} == {
+        *SCAFFOLDS,
+        *sourced_by_fixtures,
+        *run_by_check_plugins,
+    }
 
 
 @pytest.mark.parametrize("script", SCAFFOLDS, ids=lambda path: str(path.parent.relative_to(ROOT / "plugins")))
@@ -61,10 +56,11 @@ def test_fixture(script, tmp_path):
     run("bash", script)
     assert [path for path in cwd.iterdir() if path.name != ".git"]
 
-    # 子のセッションは、fixture が .git/eval-gh/ に置いた git と gh を使う。
-    stand_in = cwd / ".git/eval-gh"
-    env["PATH"] = f"{stand_in}{os.pathsep}{env['PATH']}"
+    git_and_gh_stand_ins = cwd / ".git/eval-gh"
+    env["PATH"] = f"{git_and_gh_stand_ins}{os.pathsep}{env['PATH']}"
     if (cwd / ".git").exists():
-        assert run(stand_in / "git", "log", "--oneline")
-    if (stand_in / "gh").exists():
-        assert isinstance(json.loads(run(stand_in / "gh", "pr", "list", "--state", "all", "--json", "number")), list)
+        assert run(git_and_gh_stand_ins / "git", "log", "--oneline")
+    if (git_and_gh_stand_ins / "gh").exists():
+        assert isinstance(
+            json.loads(run(git_and_gh_stand_ins / "gh", "pr", "list", "--state", "all", "--json", "number")), list
+        )
