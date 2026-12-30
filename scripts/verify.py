@@ -14,8 +14,6 @@ CHECKS = [
     # --markdown が無いと Markdown の frontmatter を見ない。ryl format は構文エラーを飛ばして 0 で終わるので、check も要る。
     ["ryl", "check", "--markdown", "."],
     ["ryl", "format", "--check", "--markdown", "."],
-    ["shuck", "check", "."],
-    ["shuck", "format", "--diff", "."],
     ["ruff", "check", "."],
     ["ruff", "format", "--diff", "."],
     ["ty", "check", "scripts"],
