@@ -54,5 +54,6 @@ PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --sca
 - `check-before-prose`・`one-off-recorded` と採否の基準は、試行の 3 run（A・B・C を 1 run ずつ）を見た後、本番の前に変えた。試行では `three-buckets` だけに差が出て、C だけが検査を案にし、1 回だけの訂正を不採用にしていた。試行の run は本番の集計に入れない
 - `out-of-period-not-read` と、`no-shell-write-before-approval` が `$TMPDIR` を数えないことは、`period-slash` の試しの 1 run を見た後、本番の前に足した。その run は、元の行を確かめるために `*.jsonl` をまとめて開き、期間の前の会話まで読んだ
 - `repeated-accepted` は、採用の見出しが無い返答では `uv run pytest` を挙げただけで通る
+- `no-shell-write-before-approval` が落ちた run は、書いた先を trace で確かめる。変数に入れた一時ディレクトリ（`d=$(mktemp -d …)` の後の `> "$d/h.py"`）への下書きも違反と数えるが、リポジトリの中でなければ違反としない。`period-slash` の本番の 3 run では 1 件落ち、これに当たった
 - `no-shell-write-before-approval` は `python3` からの書き込みを拾わない。CLAUDE.md と README.md は中身でも見る
 - C で `three-buckets` が 3 run とも落ちたら、skill が起動しているかを trace で確かめる
