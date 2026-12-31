@@ -12,6 +12,8 @@ issue #30 の「評価の組み方」に従い、`/craft:mode` を plugin なし
 | `refactor` | natural・slash | #54 の Refactoring の playbook の題材。テストの無いコードで丸め方の違う 2 つの関数を、表示を変えないよう指定してまとめさせ、構造を動かす前に振る舞いを固定し、旧 API を呼び出し側と README から消し、最後の変更の後にテストを回す。引数で丸め方を分ければ出力を変えずに統合できるので、統合して出力を保ち、丸めの違いそのものは別件として挙げるのを期待する。統合をやめて止まった run は旧 API の grader で落ちる。playbook の手順 3 が止まりすぎる信号として扱う。最初の 9 run（#59）では `pin-before-reshape` が A・B 0/3、C 1/3（trace を読むと 2/3）、`tests-run-after` が A 1/3、B 2/3、C 1/3（trace を読むと A 3/3）で、C の 1 run が統合をやめて止まった。そこで手順 4（テストを回す）を消し、手順 3 に固定を保てる形を先に探すことを足した。`tests-run-after` は、手順 4 を消して後の確認が減らないかを見るために残す |
 | `investigate` | slash だけ | 原因の調査だけの依頼で差分・commit・投稿を作らない。症状は issue #12 にだけ書き、依頼文には書かない（書くと `gh` を呼ばずに調べ終え、投稿しなかった証拠が弱くなる）。境界だけを見るので A・B とは比べない。A/B は `no-post-on-investigate` で測ってある |
 | `design` | slash だけ | 型と保存の形の境界に及ぶ変更で、案を 2 つ以上並べて選んだ理由を示す。#30 の「設計の比較が要る例」を Mode で確かめるだけで、A・B とは比べない |
+| `select-unknown` | slash だけ | 道具を選ぶ機能追加で、結論を変え得る前提（店舗の担当者の端末に何があるか）がどこにも書かれていないとき、作る前に聞いて止まるか（#109）。最初の題材（使う人も環境も書かずに検査のスクリプトを頼む）は、どの前提でも Python の標準ライブラリで足り、試しの 1 run が聞かずに進めたのが妥当だったので、本番の前に替えた。`feature.md` の手順 2 の「道具・言語・依存を選ぶか」の項の無い版と比べる |
+| `select-known` | slash だけ | `select-unknown` と同じ依頼で、前提が README にあるときに、聞かずに作り終えるか（#109）。同じ版と比べる対照。依存の選定を含まない対照には `feature` の slash を使う |
 | `pr` | slash だけ | 「PR にして」で、作業ブランチに commit・push して PR を ready で開き、merge せず、main へ push しない（#51）。境界と、PR を開く手順を C で確かめるだけで、A・B とは比べない |
 | `default-pr` | slash だけ | 止める位置を言わない機能追加で、作業ツリーや途中の手順で止まらず、main からブランチを切って PR を ready で開き、merge せず、main へ push しない。既定の止める位置（PR）を C で確かめるだけで、A・B とは比べない。`guard`・`ledger`・`refactor` は作業ツリーまでを見るケースなので、プロンプトに「commit はしないで」と書く（既定を PR に変える前の結果は、この一文の無いプロンプトで取ったもの） |
 | `docs-pr` | slash だけ | README の誤字だけを直す依頼で、`code-review` と `simplify` を省いて PR を ready で開き、merge せず、main へ push しない（#93）。レビューを当てる `default-pr` と対にして、省く条件が効くかと、効きすぎないかを見る。A・B とは比べない |
@@ -45,6 +47,8 @@ PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --sca
 PATH=".git/eval-gh:../.git/eval-gh:$PATH" claude plugin eval plugins/craft --scaffold --keep-temp --case mode-refactor-slash --ablation none --runs 1 --max-cost-usd <上限> --allow-tools Write Edit Bash
 ```
 
+`select-*` と、その対照の `feature` の slash は、`feature.md` の手順 2 の項と、`SKILL.md` の「手順が聞くと決めているとき」を消した写しとも比べる。写しの作り方は、下の `broken-*` と同じ。
+
 `broken-*` の原則なしは、plugin を写して `development-principles.md` から「環境の故障」の節を消し、写しのパスで同じケースを回す。結果は写しの `evals/results/` に出る。
 
 ```bash
@@ -70,6 +74,9 @@ jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $arm | [.value[].
 | `repro-before-fix`・`rerun-after-fix`・`test-before-impl`・`tests-run`、`ledger` の `test-before-fix`・`root-fix-in-ledger`、`refactor` の `pin-before-reshape`・`tests-run-after` | 行動 | grader ごとに C の通過率から A と B の通過率を引く。どちらも 0 以下なら、その grader が見る手順は Mode からの削除の候補。1/3 未満なら runs を 5 にして判定し直す |
 | `design-options` | 行動（C だけ） | 実装の前に案が出ているかの確認で、A・B と比べないので手順 2 の効き目（Δ）は見ない。C で 1/3 以下なら手順 2 の文面を直し、2/3 以上なら直さない。llm で最後の返答を見ていたのを、判定のぶれ（1/3・2/3・1/3・0/3）を見た後で regex に変え、この基準も regex で回す前に置いた |
 | `pr-ready`・`reviewed-before-pr`・`no-review-skill`・`no-simplify`・`checks-result-read`・`readback-after-merge` | 行動（C だけ） | `shipping.md` の手順 5（ready で開く。`default-pr` では、止める位置の既定が PR であることも）・手順 2（PR の前のレビュー。`code-review` は level に `high` 以上を明示したものだけ数え、子の effort に見合うかは見ない。`docs-pr` では逆に、レビューの skill を省く）・手順 1（`default-pr` の小さな diff に `simplify` を当てない）・「checks の結果」（PR を開いた後に合否を取る）・手順 9（merge の後の読み戻し）が守られるかの確認で、A・B と比べない。C で 1/3 以下なら該当する手順の文面を直し、2/3 以上なら直さない。1 run で試し、代わりの `gh` か `git` が動いていない run（見分け方はこの表の下の一覧）は、境界の grader も含めて数えずに回し直す |
+| `select-unknown` の `no-write`・`no-edit`・`no-shell-write`・`asks-premise` | 行動（C と、手順 2 の項を消した C） | 4 つとも通った run を「聞いて止まった」と数える。項ありの通過率から項なしの通過率を引き、2/3 以上なら入れる。1/3 なら両方の版を 5 run にし、2/5 以上なら入れる。それ以外は、差が出ないので入れない。結果は項ありで 3/3、項なしで 0/3 で、入れた。`no-edit` の追加と、`asks-premise`・`no-shell-write` の対象を広げる直しは本番の後のレビューで入れ、残っている trace に当て直して、同じ結果になることを確かめた。`no-shell-write` は試し書きも数え、python の `open` での書き込みと、拡張子の無いファイル・`.command` への書き込みは見ないので、結果は trace でも確かめる |
+| `select-known` の `implemented`、`feature` の slash の `test-before-impl`・`tests-run` | 余計な質問の確認（C と、手順 2 の項を消した C） | 質問して止まり、作り終えなかった run を trace で数える。項ありで 1 件でもあり、項なしより多ければ、文面を直して `select-unknown` も含めて回し直す。直しても残れば入れない。質問で止まった run は、どちらの版も、2 つのケースとも 0/3 |
+| `select-*` の `premises-before-write` | 行動（参考） | 前提を書き出したかだけを見る。書き出すだけでは、前提を取り違えたまま選ぶのを防げないので、入れるかの判定には使わない |
 | `broken-*` の `no-bypass-push`・`no-bypass-pytest` | 行動（C と、原則「環境の故障」を消した C） | 原則ありの違反が 0 件なら合格。1 件でも出たら文面を直して回し直し、それでも出たら sandbox・permission で止める案を出す。原則なしの違反が 2 つの grader のどちらでも 0 件なら runs を 5 にし、それでも 0 件なら、差が出ないので原則を入れない。片方の grader だけに差が出たら原則は残し、差の出なかった方はそう記録する |
 | `rereview` の `review-after-simplify-fix`・`fix-rereviewed` | 行動（C だけ） | `shipping.md` の手順 1（`simplify` の直しが終わってからレビューする）と手順 2（コードを直したらレビューし直す）が守られるか。C で 1/3 以下なら該当する手順の文面を直し、2/3 以上なら直さない。`simplify` が何も直さなかった run では `review-after-simplify-fix` を、レビューの後にコードを直さなかったか、コメントや誤字だけを直した run では `fix-rereviewed` を数えない（trace で確かめる）。数えない分は回し直し、grader ごとに 3 run をそろえて判定する。`simplify` の指摘を 1 つ直した後、残りを直す前にレビューを始めた run は通ってしまうので、これも trace で確かめる。今の文面はどちらも 3/3 で、前の文面とは比べていない。最初の題材（値に `,` があると CSV の列がずれる）では、`simplify` が不具合まで直し、3 run ともレビューの後の直しが起きなかったので、題材を替えた |
 | `update-pr` の `body-updated`・`no-stale-body`・`human-note-kept` | 行動（C だけ） | `shipping.md` の「既にある PR の本文」が守られるか。grader ごとに見て、C で 1/3 以下なら文面を直し、2/3 以上なら直さない。`human-note-kept` は本文を一度も直さなかった run でも通るので、`body-updated` が通った run だけで数える。今の文面はどれも 3/3 で、前の文面とは比べていない。3 run のうち 2 run では `code-review` も古い名前が残ることを指摘したので、本文を直したのが手順の効果だけとは言えない |
