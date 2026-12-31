@@ -18,10 +18,11 @@ plugin は、開発に使う `craft` と、資料を作る `studio` の 2 つで
 /craft:no-comments src/sync.py
 ```
 
-会話の振り返りは `/craft:reflect` で起動する。今の会話から教訓を拾い、規範・skill・検査の直し方の案を採用・不採用・記録だけに分けて示す。直すのと、1 回目の教訓を issue に残すのは、承認した後だけ行う。別の会話を振り返るときは transcript のパスを渡す。
+会話の振り返りは `/craft:reflect` で起動する。今の会話から教訓を拾い、規範・skill・検査の直し方の案を採用・不採用・記録だけに分けて示す。直すのと、1 回目の教訓を issue に残すのは、承認した後だけ行う。別の会話を振り返るときは transcript のパスを渡す。期間を渡すと、今のリポジトリのその期間の会話から、繰り返した失敗を拾う。ほかのリポジトリは、名指ししたときだけ読む。
 
 ```text
 /craft:reflect ~/.claude/projects/<slug>/<session>.jsonl
+/craft:reflect 直近 2 週間
 ```
 
 エージェント向けの文章の棚卸しは `/craft:no-prose` で起動する。`CLAUDE.md`・規範・skill の文章を主張ごとに分け、検査に移せるものは移して消し、残った文章には効き目を確かめる eval の計画を書く（commit はせず、eval も回さない）。範囲を書かなければ、リポジトリ全体を見る。

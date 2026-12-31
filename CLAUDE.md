@@ -18,6 +18,7 @@ Claude Code 用の個人のハーネス。規範と skill を plugin マーケ�
 - `scripts/verify.py` — 検査をまとめて回す入口。検査のコマンドはここだけに書く
 - `scripts/check-plugins.py` — `claude plugin validate` が見ない構成の検査（項目と理由は冒頭）。テストは `scripts/test_check_plugins.py`
 - `scripts/test_check_display.py`・`scripts/test_consistency.py`・`scripts/test_studio_eval.py` — studio の表示の検査と作例、eval の集計と実行のテスト
+- `scripts/test_transcripts.py` — reflect の、期間の会話の抽出のテスト
 - `scripts/test_fixtures.py` — eval の fixture が動くかと、置いてよいシェルのテスト
 - `README.md` — 利用者向けの入れ方
 
